@@ -16,79 +16,50 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
 
   <ProjectsSection projects={projects} showViewAll={true} />
 
-  <section id="experience">
-    <div class="section-heading inset !pb-5">
+  <section class="experience" id="experience">
+    <div class="section-heading inset">
       <h2>Experience</h2>
     </div>
-    <div class="inset grid gap-4">
+    <div class="experience-list inset">
       {siteConfig.experience.map((item) => (
-        <div class="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 sm:grid-cols-[40px_minmax(0,1fr)_auto]">
-          <span
-            class="logo-tile row-span-2 grid h-10 w-10 place-items-center rounded-[4px] font-[family-name:var(--mono)] text-[11px] font-medium text-white sm:row-span-1"
-            style={`background: ${item.accent ?? '#141414'};`}
-          >
+        <div class="experience-row">
+          <span class="logo-tile" style={`background: ${item.accent ?? '#141414'};`}>
             {item.badge}
           </span>
-          <div class="min-w-0">
-            <h3 class="truncate text-[16px] font-semibold leading-snug text-[var(--type-foreground)]">
-              {item.company}
-            </h3>
-            <p class="truncate text-[14px] leading-snug text-[var(--type-muted)]">
-              {item.role}
-            </p>
+          <div>
+            <h3>{item.company}</h3>
+            <p>{item.role}</p>
           </div>
-          <p class="font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)] tabular-nums sm:text-right sm:whitespace-nowrap">
-            {item.period}
-          </p>
+          <p class="experience-date">{item.period}</p>
         </div>
       ))}
     </div>
   </section>
 
   <section id="education">
-    <div class="section-heading inset !pb-5">
+    <div class="section-heading inset">
       <h2>Education</h2>
     </div>
-    <div class="inset grid gap-4">
+    <div class="experience-list inset">
       {siteConfig.education.map((item) => (
-        <div class="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 sm:grid-cols-[40px_minmax(0,1fr)_auto]">
-          <span
-            class="logo-tile row-span-2 grid h-10 w-10 place-items-center rounded-[4px] font-[family-name:var(--mono)] text-[11px] font-medium text-white sm:row-span-1"
-            style={`background: ${item.accent ?? '#7a1f2b'};`}
-          >
+        <div class="experience-row">
+          <span class="logo-tile" style={`background: ${item.accent ?? '#7a1f2b'};`}>
             {item.badge}
           </span>
-          <div class="min-w-0">
-            <h3 class="truncate text-[16px] font-semibold leading-snug text-[var(--type-foreground)]">
-              {item.company}
-            </h3>
-            <p class="truncate text-[14px] leading-snug text-[var(--type-muted)]">
-              {item.role}
-            </p>
+          <div>
+            <h3>{item.company}</h3>
+            <p>{item.role}</p>
           </div>
-          <p class="font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)] tabular-nums sm:text-right sm:whitespace-nowrap">
-            {item.period}
-          </p>
+          <p class="experience-date">{item.period}</p>
         </div>
       ))}
     </div>
   </section>
 
-  <section
-    class="inset mt-[var(--section-gap)] border-t border-[var(--line)] pt-7 pb-2"
-    aria-labelledby="closing-contact-title"
-  >
-    <h2
-      id="closing-contact-title"
-      class="text-[17px] font-normal leading-7 text-[var(--type-foreground)] opacity-75 sm:text-[18px]"
-    >
-      {siteConfig.closingTitle}
-    </h2>
-    <p class="mt-1.5">
-      <a
-        href={`mailto:${siteConfig.email}`}
-        class="text-[15px] font-medium text-[var(--type-foreground)] hover:underline hover:underline-offset-4"
-      >
+  <section class="closing-contact inset" aria-labelledby="closing-contact-title">
+    <h2 id="closing-contact-title">{siteConfig.closingTitle}</h2>
+    <p>
+      <a class="closing-contact-email" href={`mailto:${siteConfig.email}`}>
         {siteConfig.email}
       </a>
     </p>
