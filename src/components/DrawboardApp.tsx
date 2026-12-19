@@ -18,7 +18,7 @@ import {
   drawStroke,
   type StrokeLine,
 } from '../lib/drawboard-ink';
-import { saveSketch } from '../lib/guestbook-store';
+import { postSketch } from '../lib/guestbook-store';
 import { attachTheme } from '../lib/theme';
 import { siteConfig } from '../data/site';
 
@@ -500,13 +500,13 @@ export default function DrawboardApp() {
     });
   };
 
-  const handlePublish = (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const handlePublish = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy || !hasVisibleInk) return;
     setBusy(true);
     setStatus('Posting…');
     try {
-      saveSketch({
+      await postSketch({
         artist: artist.trim() || 'Anonymous',
         paper,
         strokes: linesRef.current,
@@ -521,8 +521,8 @@ export default function DrawboardApp() {
       setArtist('');
       repaint();
       window.location.assign('/#guestbook');
-    } catch {
-      setStatus('Couldn’t save sketch. Please try again.');
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Couldn’t save sketch. Please try again.');
       setBusy(false);
     }
   };

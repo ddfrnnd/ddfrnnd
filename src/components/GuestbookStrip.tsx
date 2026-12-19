@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Trash2, X } from 'lucide-react';
 import { renderSketch, type SketchEntry } from '../lib/drawboard-ink';
-import { deleteSketch, loadSketches } from '../lib/guestbook-store';
+import {
+  fetchSketches,
+  getSavedAdminKey,
+  loadSketches,
+  removeSketch,
+  setSavedAdminKey,
+  verifyAdminKey,
+} from '../lib/guestbook-store';
 
 function SketchCanvas({
   entry,
@@ -34,127 +40,491 @@ interface Props {
 
 export default function GuestbookStrip({ mode = 'strip' }: Props) {
   const [sketches, setSketches] = useState<SketchEntry[]>([]);
+  const [isRemote, setIsRemote] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminKey, setAdminKey] = useState('');
+  const [showAdminPrompt, setShowAdminPrompt] = useState(false);
+  const [adminInput, setAdminInput] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [loading, setLoading] = useState(true);
+
   const [selected, setSelected] = useState<SketchEntry | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [moving, setMoving] = useState(true);
+  const [canLoop, setCanLoop] = useState(false);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const movingRef = useRef(true);
+
+  const reload = async (keyOverride?: string) => {
+    const activeKey = keyOverride ?? getSavedAdminKey();
+    setAdminKey(activeKey);
+    const result = await fetchSketches(activeKey);
+    setSketches(result.entries);
+    setIsRemote(result.isRemote);
+    setIsAdmin(result.isAdmin);
+    setLoading(false);
+  };
 
   useEffect(() => {
+    // Show local/seeded sketches immediately so the strip is never blank while fetching D1.
     setSketches(loadSketches());
+    setLoading(false);
+    void reload();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const initial = !reduced.matches;
+    movingRef.current = initial;
+    setMoving(initial);
   }, []);
+
+  useEffect(() => {
+    movingRef.current = moving;
+  }, [moving]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (selected) {
+      setConfirmingDelete(false);
+      setDeleteError('');
       if (!dialog.open) dialog.showModal();
     } else if (dialog.open) {
       dialog.close();
     }
   }, [selected]);
 
-  const handleDelete = (id: string) => {
-    setSketches(deleteSketch(id));
+  // Exact Vishal seamless infinite horizontal auto-scroll loop for strip mode
+  useEffect(() => {
+    if (mode !== 'strip' || !sketches.length) return;
+    const strip = stripRef.current;
+    const track = trackRef.current;
+    const root = rootRef.current;
+    if (!strip || !track || !root) return;
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let span = 0;
+    let loopStart = 0;
+    let position = 0;
+    let frame = 0;
+    let previous = 0;
+    let near = true;
+    let hovered = false;
+    let focused = false;
+    let touching = false;
+    let resumeTimer: number | undefined;
+
+    const wrap = (x: number) => {
+      if (!span) return x;
+      if (x < loopStart) return x + span;
+      if (x >= loopStart + span) return x - span;
+      return x;
+    };
+
+    const tick = (now: number) => {
+      if (previous) {
+        position = wrap(position + Math.min(now - previous, 60) * 0.026);
+        strip.scrollLeft = position;
+      }
+      previous = now;
+      frame = requestAnimationFrame(tick);
+    };
+
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previous = 0;
+      position = strip.scrollLeft;
+      if (!span || !movingRef.current || !near || hovered || focused || touching || resumeTimer) return;
+      if (!document.hidden && !document.querySelector('.switching-theme,dialog[open]')) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const measure = () => {
+      const firstCard = track.firstElementChild as HTMLElement | null;
+      const cardWidth = firstCard?.offsetWidth || 200;
+      const totalWidth = sketches.length * cardWidth;
+      const viewport = strip.clientWidth;
+      const shouldLoop = totalWidth > viewport;
+      span = shouldLoop ? totalWidth : 0;
+      loopStart = span - viewport / 2;
+      setCanLoop(shouldLoop);
+
+      if (shouldLoop && canLoop && (strip.scrollLeft < loopStart || strip.scrollLeft >= loopStart + span)) {
+        strip.scrollLeft = span;
+      }
+      sync();
+    };
+
+    const recenter = () => {
+      if (!span || touching) return;
+      const x = strip.scrollLeft;
+      if (x < loopStart - 1 || x > loopStart + span + 1) {
+        strip.scrollLeft = wrap(x);
+      }
+    };
+
+    const resumeAfterScroll = () => {
+      window.clearTimeout(resumeTimer);
+      resumeTimer = window.setTimeout(() => {
+        resumeTimer = undefined;
+        recenter();
+        sync();
+      }, 1100);
+    };
+
+    const onPointerEnter = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        hovered = true;
+        sync();
+      }
+    };
+
+    const onPointerLeave = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        hovered = false;
+        sync();
+      }
+    };
+
+    const onFocusIn = (e: FocusEvent) => {
+      focused = (e.target as HTMLElement | null)?.matches(':focus-visible') ?? false;
+      sync();
+    };
+
+    const onFocusOut = () => {
+      focused = false;
+      sync();
+    };
+
+    const onTouchStart = () => {
+      if (!span) return;
+      touching = true;
+      window.clearTimeout(resumeTimer);
+      resumeTimer = undefined;
+      sync();
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!touching || Array.from(e.touches).some((t) => strip.contains(t.target as Node))) return;
+      touching = false;
+      resumeAfterScroll();
+    };
+
+    const onScroll = () => {
+      if (resumeTimer) resumeAfterScroll();
+    };
+
+    const onReducedChange = () => {
+      const next = !reduced.matches;
+      movingRef.current = next;
+      setMoving(next);
+      sync();
+    };
+
+    const onTogglePlay = () => {
+      window.clearTimeout(resumeTimer);
+      resumeTimer = undefined;
+      sync();
+    };
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(strip);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        near = entry.isIntersecting;
+        sync();
+      },
+      { rootMargin: '600px 0px' }
+    );
+    io.observe(root);
+
+    strip.addEventListener('pointerenter', onPointerEnter);
+    strip.addEventListener('pointerleave', onPointerLeave);
+    strip.addEventListener('focusin', onFocusIn);
+    strip.addEventListener('focusout', onFocusOut);
+    strip.addEventListener('touchstart', onTouchStart, { passive: true });
+    strip.addEventListener('touchend', onTouchEnd, { passive: true });
+    strip.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    strip.addEventListener('scroll', onScroll, { passive: true });
+    root.addEventListener('guestbook-sync', onTogglePlay);
+    document.addEventListener('visibilitychange', sync);
+    reduced.addEventListener('change', onReducedChange);
+
+    measure();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(resumeTimer);
+      ro.disconnect();
+      io.disconnect();
+      strip.removeEventListener('pointerenter', onPointerEnter);
+      strip.removeEventListener('pointerleave', onPointerLeave);
+      strip.removeEventListener('focusin', onFocusIn);
+      strip.removeEventListener('focusout', onFocusOut);
+      strip.removeEventListener('touchstart', onTouchStart);
+      strip.removeEventListener('touchend', onTouchEnd);
+      strip.removeEventListener('touchcancel', onTouchEnd);
+      strip.removeEventListener('scroll', onScroll);
+      root.removeEventListener('guestbook-sync', onTogglePlay);
+      document.removeEventListener('visibilitychange', sync);
+      reduced.removeEventListener('change', onReducedChange);
+    };
+  }, [mode, sketches, canLoop]);
+
+  const handleTogglePause = () => {
+    const next = !moving;
+    movingRef.current = next;
+    setMoving(next);
+    rootRef.current?.dispatchEvent(new CustomEvent('guestbook-sync'));
+  };
+
+  const handleDelete = async (id: string) => {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    const ok = await removeSketch(id, isRemote, adminKey);
+    setDeleting(false);
+    if (!ok) {
+      setDeleteError('Couldn’t delete this drawing. Try again.');
+      return;
+    }
+    setSketches((prev) => prev.filter((item) => item.id !== id));
+    setConfirmingDelete(false);
     setSelected(null);
   };
 
+  const handleAdminSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const candidate = adminInput.trim();
+    if (!candidate) return;
+    setAdminError('');
+    const valid = await verifyAdminKey(candidate);
+    if (!valid) {
+      setAdminError('Wrong admin password.');
+      return;
+    }
+    setSavedAdminKey(candidate);
+    setAdminInput('');
+    setShowAdminPrompt(false);
+    await reload(candidate);
+  };
+
+  const handleAdminLogout = async () => {
+    setSavedAdminKey('');
+    await reload('');
+  };
+
+  const canDeleteSelected = Boolean(selected && (selected.canDelete || selected.mine || isAdmin));
+
+  // Render 3 copies when looping in strip mode so scrolling wraps seamlessly in either direction
+  const stripCopies = canLoop
+    ? [
+        ...sketches.map((entry) => ({ entry, copy: true, key: `pre-${entry.id}` })),
+        ...sketches.map((entry) => ({ entry, copy: false, key: `main-${entry.id}` })),
+        ...sketches.map((entry) => ({ entry, copy: true, key: `post-${entry.id}` })),
+      ]
+    : sketches.map((entry) => ({ entry, copy: false, key: `main-${entry.id}` }));
+
   return (
-    <div id="guestbook" className={mode === 'strip' ? 'inset' : 'inset pb-14'}>
+    <div ref={rootRef} id="guestbook" className={mode === 'strip' ? 'inset' : 'inset pb-14'}>
       {mode === 'strip' && (
         <div className="book-head">
-          <h2>Guestbook</h2>
+          <h2>Drawboard</h2>
           <a href="/drawboard" className="draw-open">
-            Leave a drawing
+            Draw one
           </a>
-          <a href="/drawboard/gallery">View all →</a>
+          <a href="/drawboard/gallery">View gallery</a>
         </div>
       )}
 
       {mode === 'strip' ? (
-        <div className="guest-strip">
-          <div className="sketches">
-            {sketches.map((entry) => (
-              <figure key={entry.id}>
+        <>
+          <div ref={stripRef} className="guest-strip" aria-busy={loading ? 'true' : undefined}>
+            <div ref={trackRef} className="sketches">
+              {stripCopies.map(({ entry, copy, key }) => (
+                <figure key={key} aria-hidden={copy ? 'true' : undefined}>
+                  <button
+                    type="button"
+                    tabIndex={copy ? -1 : undefined}
+                    onClick={() => setSelected(entry)}
+                    aria-label={`Open sketch · ${entry.artist}`}
+                    className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[10px] transition-[filter] hover:brightness-[0.97]"
+                  >
+                    <SketchCanvas entry={entry} />
+                  </button>
+                  <figcaption>{entry.artist}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+
+          {!loading && sketches.length === 0 && (
+            <p className="mt-2 text-[13px] text-[var(--type-muted)]">No drawings yet. Be the first!</p>
+          )}
+
+          {canLoop && (
+            <div className="book-foot">
+              <button type="button" className="pause-strip" onClick={handleTogglePause}>
+                {moving ? 'Pause gallery' : 'Play gallery'}
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {!loading && sketches.length === 0 ? (
+            <p className="py-12 text-center text-[14px] text-[var(--type-muted)]">
+              No drawings yet. Leave the first one!
+            </p>
+          ) : (
+            <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {sketches.map((entry) => (
+                <figure key={entry.id} className="m-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(entry)}
+                    aria-label={`Open sketch · ${entry.artist}`}
+                    className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[12px] transition-[filter] hover:brightness-[0.97]"
+                  >
+                    <SketchCanvas entry={entry} width={480} height={300} />
+                  </button>
+                  <figcaption className="mt-2 flex items-center justify-between gap-2 text-[13px] text-[var(--type-muted)]">
+                    <span className="truncate font-[family-name:var(--hand)] text-[20px] leading-[22px] text-[var(--type-body)]">
+                      {entry.artist}
+                    </span>
+                    <span className="font-[family-name:var(--mono)] text-[11px]">{entry.createdAt}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+
+          {isRemote && (
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5 text-[12.5px] text-[var(--type-muted)]">
+              {isAdmin ? (
+                <>
+                  <span>Admin moderation active — Delete button is unlocked on all drawings.</span>
+                  <button
+                    type="button"
+                    onClick={handleAdminLogout}
+                    className="font-medium text-[var(--ink)] hover:underline hover:underline-offset-4"
+                  >
+                    Exit admin
+                  </button>
+                </>
+              ) : showAdminPrompt ? (
+                <form onSubmit={handleAdminSubmit} className="flex w-full flex-wrap items-center gap-2">
+                  <input
+                    type="password"
+                    value={adminInput}
+                    onChange={(e) => setAdminInput(e.target.value)}
+                    placeholder="Admin password"
+                    autoFocus
+                    className="h-8 w-48 border border-[var(--line)] bg-[var(--gutter)] px-2.5 text-[13px] text-[var(--ink)]"
+                  />
+                  <button
+                    type="submit"
+                    className="h-8 bg-[var(--ink)] px-3 text-[12.5px] font-medium text-[var(--paper)]"
+                  >
+                    Unlock
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAdminPrompt(false);
+                      setAdminError('');
+                    }}
+                    className="h-8 px-2 hover:text-[var(--ink)]"
+                  >
+                    Cancel
+                  </button>
+                  {adminError && <span className="text-[#b4232a] dark:text-[#ff8989]">{adminError}</span>}
+                </form>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => setSelected(entry)}
-                  aria-label={`View drawing by ${entry.artist}`}
-                  className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[10px] transition-[filter] hover:brightness-[0.97]"
+                  onClick={() => setShowAdminPrompt(true)}
+                  className="ml-auto opacity-60 hover:opacity-100 hover:underline hover:underline-offset-4"
                 >
-                  <SketchCanvas entry={entry} />
+                  Admin
                 </button>
-                <figcaption className="mt-1.5 truncate text-[13px] leading-[18px] text-[var(--type-muted)]">
-                  {entry.artist}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {sketches.map((entry) => (
-            <figure key={entry.id} className="m-0">
-              <button
-                type="button"
-                onClick={() => setSelected(entry)}
-                aria-label={`View drawing by ${entry.artist}`}
-                className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[12px] transition-[filter] hover:brightness-[0.97]"
-              >
-                <SketchCanvas entry={entry} width={480} height={300} />
-              </button>
-              <figcaption className="mt-2 flex items-center justify-between gap-2 text-[13px] text-[var(--type-muted)]">
-                <span className="truncate font-[family-name:var(--hand)] text-[20px] leading-[22px] text-[var(--type-body)]">
-                  {entry.artist}
-                </span>
-                <span className="font-[family-name:var(--mono)] text-[11px]">{entry.createdAt}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       <dialog
         ref={dialogRef}
-        className="editorial-dialog !w-[min(780px,94vw)] !p-3"
-        onClose={() => setSelected(null)}
+        className="sketch-viewer"
+        aria-label="Drawing preview"
+        onClose={() => {
+          setConfirmingDelete(false);
+          setDeleteError('');
+          setSelected(null);
+          rootRef.current?.dispatchEvent(new CustomEvent('guestbook-sync'));
+        }}
         onClick={(e) => {
-          if (e.target === dialogRef.current) setSelected(null);
+          if (e.target === dialogRef.current && !deleting) dialogRef.current?.close();
         }}
       >
         {selected && (
-          <div>
-            <div className="mb-3 flex items-center justify-between gap-3 px-1">
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-[family-name:var(--hand)] text-[22px] text-[var(--type-foreground)]">
-                  {selected.artist}
-                </span>
-                <span className="font-[family-name:var(--mono)] text-[11px] text-[var(--type-muted)]">
-                  {selected.createdAt}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {selected.mine && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(selected.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-2.5 py-1.5 text-[12.5px] font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Remove
-                  </button>
-                )}
+          <>
+            <div className="sketch-head">
+              <span>{selected.artist}</span>
+              {canDeleteSelected && !confirmingDelete && (
                 <button
                   type="button"
-                  onClick={() => setSelected(null)}
-                  aria-label="Close viewer"
-                  className="grid h-8 w-8 place-items-center rounded-lg border border-[var(--line)] text-[var(--type-muted)] hover:bg-[var(--gutter)] hover:text-[var(--ink)]"
+                  className="remove-sketch"
+                  onClick={() => setConfirmingDelete(true)}
                 >
-                  <X className="h-4 w-4" />
+                  Delete
+                </button>
+              )}
+              <button
+                type="button"
+                className="close-sketch"
+                disabled={deleting}
+                onClick={() => dialogRef.current?.close()}
+              >
+                Close
+              </button>
+            </div>
+            <section>
+              <SketchCanvas entry={selected} width={1600} height={1000} />
+            </section>
+            {confirmingDelete && (
+              <div className="confirm-sketch">
+                <p role="status">
+                  {deleting
+                    ? 'Deleting…'
+                    : deleteError || 'Delete this drawing? This can’t be undone.'}
+                </p>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmingDelete(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  className="remove-sketch"
+                  onClick={() => void handleDelete(selected.id)}
+                >
+                  Delete
                 </button>
               </div>
-            </div>
-            <div className="aspect-[8/5] overflow-hidden rounded-[10px]">
-              <SketchCanvas entry={selected} width={1280} height={800} />
-            </div>
-          </div>
+            )}
+          </>
         )}
       </dialog>
     </div>
