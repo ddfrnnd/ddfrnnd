@@ -7,7 +7,6 @@ export interface SocialLink {
 export interface ExperienceItem {
   company: string;
   role: string;
-  location: string;
   period: string;
   badge: string;
   accent?: string;
@@ -17,47 +16,66 @@ export const siteConfig = {
   brand: 'ddfrnnd',
   name: 'Dede Fernanda',
   pronouns: 'he/him',
-  role: 'UI/UX Designer · Web & Android Developer',
-  location: 'Central Java, Indonesia',
-  availability: 'Available for work',
+  role: 'Designer & Builder',
+  location: 'Brebes, Indonesia',
+  availability: 'Open to work',
   avatar: '/images/profile-square.jpg',
-  // Set to your exact birthday ("YYYY-MM-DD") or null to hide the live age counter.
-  birthDate: "2005-03-22",
+  // Drop a PDF at public/resume.pdf and change this to '/resume.pdf' anytime, or keep '/resume' for the built-in printable CV page.
+  resumeUrl: '/resume',
+  // Set to your birthday ("YYYY-MM-DD") to show the live age counter, or null to hide it.
+  birthDate: null as string | null,
   email: 'ddfrnnda@gmail.com',
   url: 'https://ddfrnnd.cv',
-  description:
-    'UI/UX designer and web & Android developer based in Brebes, Indonesia — crafting intuitive digital experiences that connect people and solve real-world problems.',
+  description: 'Dede Fernanda, Designer & Builder in Brebes, Indonesia. Open to work.',
   about: [
-    'Hey, I’m Dede Fernanda (ddfrnnd).',
-    'I design apps and websites, and lately I’ve been learning to build them myself too — still figuring it out, but shipping as I go.',
-    'My work spans mobile applications, web platforms, design systems, and interactive 2D/3D experiments that balance functionality with clarity.',
-    'My toolkit spans Figma, Framer, Flutter, Dart, Next.js, Astro, Tailwind CSS, Unity, and Python — turning high-fidelity concepts into responsive, production-ready products.',
+    'Hey, I’m Dede.',
+    'I design apps and websites, and lately I’ve been building them myself too.',
+    'Still figuring things out, shipping as I go.',
+    'I care about clean interfaces, thoughtful motion, and how software feels to use.',
   ],
-  hireTitle: 'Have a role or project in mind?',
-  hireCopy:
-    'I’m available for UI/UX design, design engineering roles, and freelance web or mobile collaborations.',
-  closingTitle: 'Let’s talk about what I could design and build for your team.',
+  hireTitle: 'Have a role in mind?',
+  hireCopy: 'I’m open to design engineering roles, product design, and freelance projects.',
+  closingTitle: 'Let’s talk about what I could bring to your team.',
   socials: [
     { label: 'Instagram', href: 'https://www.instagram.com/ddfrnnd_/', icon: 'instagram' },
     { label: 'Dribbble', href: 'https://dribbble.com/ddfrnnd', icon: 'dribbble' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ddfrnnd', icon: 'linkedin' },
     { label: 'GitHub', href: 'https://github.com/ddfrnnd', icon: 'github' },
-    { label: 'Framer', href: 'https://ddfrnnda.framer.website/', icon: 'framer' },
     { label: 'Mail', href: 'mailto:ddfrnnda@gmail.com', icon: 'mail' },
   ] satisfies SocialLink[],
+  disciplines: [
+    'UI/UX Design',
+    'Web Design',
+    'Mobile App Design',
+    'Design Systems',
+    'Frontend Engineering',
+    'Prototyping',
+  ],
+  stack: [
+    'Figma',
+    'Framer',
+    'Astro',
+    'Next.js',
+    'React',
+    'TypeScript',
+    'Tailwind CSS',
+    'Flutter',
+    'Dart',
+    'Python',
+    'Unity',
+    'Git',
+  ],
   experience: [
     {
-      company: 'Independent Studio',
-      role: 'Freelance Web Developer & UI/UX Designer',
-      location: 'Brebes, Indonesia • Remote',
+      company: 'Independent',
+      role: 'Designer & developer • Remote',
       period: '2025 – Present',
       badge: 'DF',
       accent: '#141414',
     },
     {
-      company: 'Selected Collaborative Projects',
-      role: 'Product & Mobile App Designer',
-      location: 'Healthcare, EdTech & Commerce',
+      company: 'Freelance',
+      role: 'UI/UX & mobile design • Remote',
       period: '2023 – Present',
       badge: 'UX',
       accent: '#283655',
@@ -66,16 +84,14 @@ export const siteConfig = {
   education: [
     {
       company: 'Harkat Negeri University',
-      role: 'Bachelor of Informatics Engineering • Software Engineering, HCI & Mobile Systems',
-      location: 'Indonesia',
+      role: 'Informatics Engineering • Brebes',
       period: 'Undergraduate',
       badge: 'HN',
       accent: '#7a1f2b',
     },
     {
       company: 'SMA N 02 Brebes',
-      role: 'Natural Sciences',
-      location: 'Brebes, Indonesia',
+      role: 'Natural Sciences • Brebes',
       period: 'High School',
       badge: 'S2',
       accent: '#334155',
