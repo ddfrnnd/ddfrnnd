@@ -6,8 +6,10 @@ import HeroProfile from '../components/HeroProfile.astro';
 import ProjectsSection from '../components/ProjectsSection.astro';
 import GuestbookStrip from '../components/GuestbookStrip';
 import { siteConfig } from '../data/site';
+import { formatShortDate, getPublishedPosts } from '../lib/blog';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const latestPosts = (await getPublishedPosts()).slice(0, 3);
 ---
 
 <BaseLayout>
@@ -81,6 +83,28 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
       ))}
     </div>
   </section>
+
+  {latestPosts.length > 0 && (
+    <section id="writing">
+      <div class="section-heading inset">
+        <h2>Writing</h2>
+        <a class="all-work" href="/blog">View all →</a>
+      </div>
+      <div class="blog-list blog-list-compact inset">
+        {latestPosts.map((post) => (
+          <a class="blog-row" href={`/blog/${post.slug}`}>
+            <div class="blog-row-main">
+              <h3>{post.data.title}</h3>
+              <p class="blog-row-summary">{post.data.summary}</p>
+            </div>
+            <div class="blog-row-meta">
+              <time datetime={post.data.date.toISOString()}>{formatShortDate(post.data.date)}</time>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 
   <section class="closing-contact inset" aria-labelledby="closing-contact-title">
     <h2 id="closing-contact-title">{siteConfig.closingTitle}</h2>

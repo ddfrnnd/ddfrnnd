@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../data/site';
+import { estimateReadingTime, formatPostDate, getPublishedPosts } from '../../lib/blog';
+
+const posts = await getPublishedPosts();
+const tags = ['All', ...Array.from(new Set(posts.flatMap((post) => post.data.tags)))];
+---
+
+<BaseLayout
+  title={`Blog — ${siteConfig.name}`}
+  description={`Notes on design engineering, UI/UX, motion, and building on the web by ${siteConfig.name}.`}
+  minimalFooter={true}
+>
+  <div class="inset pt-9 pb-5">
+    <a
+      href="/"
+      class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+    >
+      ← Back home
+    </a>
+    <h1 class="mt-4 text-[28px] font-semibold tracking-[-0.03em] text-[var(--type-foreground)] sm:text-[34px]">
+      Blog
+    </h1>
+    <p class="mt-2 max-w-[540px] text-[15px] leading-relaxed text-[var(--type-muted)]">
+      Short notes on design, frontend builds, motion, and things I learn along the way.
+    </p>
+
+    {tags.length > 1 && (
+      <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter posts by tag" data-blog-filters>
+        {tags.map((tag, idx) => (
+          <button
+            type="button"
+            data-filter={tag}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            class:list={[
+              'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors',
+              idx === 0
+                ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
+                : 'border-[var(--line)] bg-[var(--paper)] text-[var(--type-body)] hover:bg-[var(--gutter)]',
+            ]}
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <section class="inset pt-2 pb-16" aria-label="Blog posts">
+    {posts.length === 0 ? (
+      <p class="border-t border-[var(--line)] py-10 text-[15px] text-[var(--type-muted)]">
+        No posts published yet. Check back soon.
+      </p>
+    ) : (
+      <div class="blog-list" data-blog-list>
+        {posts.map((post) => (
+          <a
+            class="blog-row"
+            href={`/blog/${post.slug}`}
+            data-post-tags={JSON.stringify(post.data.tags)}
+          >
+            <div class="blog-row-main">
+              <h2>{post.data.title}</h2>
+              <p class="blog-row-summary">{post.data.summary}</p>
+              {post.data.tags.length > 0 && (
+                <div class="blog-tags" aria-label="Tags">
+                  {post.data.tags.map((tag) => (
+                    <span class="blog-tag">{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div class="blog-row-meta">
+              <time datetime={post.data.date.toISOString()}>{formatPostDate(post.data.date)}</time>
+              <span>{estimateReadingTime(post.body)}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    )}
+    <p class="border-t border-[var(--line)] py-10 text-[15px] text-[var(--type-muted)]" data-blog-empty hidden>
+      No posts match that tag yet.
+    </p>
+  </section>
+
+  <script>
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-blog-filters] [data-filter]');
+    const rows = document.querySelectorAll<HTMLAnchorElement>('[data-blog-list] [data-post-tags]');
+    const empty = document.querySelector<HTMLElement>('[data-blog-empty]');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.filter ?? 'All';
+        let visible = 0;
+
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute('aria-pressed', String(active));
+          b.className = active
+            ? 'rounded-full border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--paper)] transition-colors'
+            : 'rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--type-body)] transition-colors hover:bg-[var(--gutter)]';
+        });
+
+        rows.forEach((row) => {
+          let postTags: string[] = [];
+          try {
+            postTags = JSON.parse(row.dataset.postTags ?? '[]');
+          } catch {}
+          const match = selected === 'All' || postTags.includes(selected);
+          row.hidden = !match;
+          if (match) visible++;
+        });
+
+        if (empty) empty.hidden = visible > 0;
+      });
+    });
+  </script>
+</BaseLayout>

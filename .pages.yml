@@ -1,0 +1,151 @@
+media:
+  - name: blog-images
+    label: Blog Images
+    input: public/images/blog
+    output: /images/blog
+    categories: [image]
+    rename: safe
+  - name: project-images
+    label: Project Images
+    input: public/images
+    output: /images
+    categories: [image]
+    rename: safe
+
+content:
+  - name: blog
+    label: Blog
+    type: collection
+    path: src/content/blog
+    filename: '{primary}.mdx'
+    format: yaml-frontmatter
+    view:
+      fields: [title, date, draft]
+      primary: title
+      sort: [date, title]
+      search: [title, summary, tags]
+    default:
+      sort: date
+      order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: summary
+        label: Summary
+        type: text
+        required: true
+      - name: date
+        label: Publish Date
+        type: date
+        required: true
+        options:
+          format: 'yyyy-MM-dd'
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+        default: []
+      - name: draft
+        label: Draft
+        type: boolean
+        default: false
+      - name: coverImage
+        label: Cover Image
+        type: image
+        options:
+          media: blog-images
+      - name: body
+        label: Body
+        type: rich-text
+        options:
+          media: blog-images
+
+  - name: projects
+    label: Projects
+    type: collection
+    path: src/content/projects
+    filename: '{primary}.mdx'
+    format: yaml-frontmatter
+    view:
+      fields: [title, category, year, order]
+      primary: title
+      sort: [order, year, title]
+      search: [title, category, summary]
+    default:
+      sort: order
+      order: asc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: summary
+        label: Summary
+        type: text
+        required: true
+      - name: category
+        label: Category
+        type: string
+        default: 'Web Design'
+      - name: client
+        label: Client
+        type: string
+      - name: duration
+        label: Duration
+        type: string
+      - name: year
+        label: Year
+        type: string
+        required: true
+      - name: role
+        label: Role
+        type: string
+        required: true
+      - name: tools
+        label: Tools
+        type: string
+        list: true
+        required: true
+      - name: liveUrl
+        label: Live URL
+        type: string
+      - name: repoUrl
+        label: Repo URL
+        type: string
+      - name: featured
+        label: Featured
+        type: boolean
+        default: true
+      - name: order
+        label: Order
+        type: number
+        default: 10
+      - name: accent
+        label: Accent Color
+        type: string
+        default: '#3d4fa8'
+      - name: visual
+        label: Fallback Visual
+        type: select
+        default: 'editorial-web'
+        options:
+          values:
+            - shader-studio
+            - mobile-flow
+            - motion-kit
+            - editorial-web
+      - name: coverImage
+        label: Cover Image
+        type: image
+        options:
+          media: project-images
+      - name: coverVideo
+        label: Cover Video URL
+        type: string
+      - name: body
+        label: Case Study
+        type: rich-text
+        options:
+          media: project-images

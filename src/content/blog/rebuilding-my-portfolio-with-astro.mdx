@@ -1,0 +1,37 @@
+---
+title: 'Rebuilding my portfolio with Astro and Cloudflare'
+summary: 'Why I moved from a static template to Astro, Tailwind, and a tiny D1-backed API for the Drawboard guestbook.'
+date: 2026-12-20
+tags: ['Engineering', 'Astro']
+draft: false
+---
+
+When I decided to rebuild **ddfrnnd.cv**, I wanted the site to feel quiet, fast, and easy to maintain without spinning up a full CMS.
+
+Most pages on a portfolio barely change. Case studies, experience, education, and writing are just content. Shipping them as plain HTML with zero unnecessary JavaScript made Astro the easiest choice.
+
+## Static first, dynamic only where needed
+
+Everything on the site is pre-rendered at build time except one playful corner: the [Drawboard](/drawboard). Visitors can sketch something right in the browser and leave it in the gallery.
+
+For that single feature, a lightweight setup on Cloudflare Workers does the job:
+
+- **D1 database** stores the sketches and metadata without managing a separate server.
+- **Resend** sends an email alert whenever a new drawing lands.
+- **Hidden moderation** keeps the gallery UI clean for visitors while letting me remove spam directly.
+
+## Writing in MDX
+
+Keeping posts as local `.mdx` files means writing stays part of the same repository as the design:
+
+```md
+---
+title: 'Post title'
+summary: 'One clear sentence about what the post covers.'
+date: 2026-12-20
+tags: ['Design']
+draft: false
+---
+```
+
+No dashboard to babysit, no database migrations for typos, and every push deploys automatically to `ddfrnnd.cv`.

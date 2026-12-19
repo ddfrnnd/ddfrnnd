@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../data/site';
+import { estimateReadingTime, formatPostDate, getPublishedPosts, type BlogPost } from '../../lib/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, idx) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      newer: idx > 0 ? posts[idx - 1] : null,
+      older: idx < posts.length - 1 ? posts[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  post: BlogPost;
+  newer: BlogPost | null;
+  older: BlogPost | null;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content } = await post.render();
+const readingTime = estimateReadingTime(post.body);
+const formattedDate = formatPostDate(post.data.date);
+---
+
+<BaseLayout
+  title={`${post.data.title} — ${siteConfig.name}`}
+  description={post.data.summary}
+  ogType="article"
+  publishedTime={post.data.date.toISOString()}
+  minimalFooter={true}
+>
+  <article>
+    <header class="inset pt-9 pb-7">
+      <a
+        href="/blog"
+        class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+      >
+        ← All posts
+      </a>
+
+      <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
+        <time datetime={post.data.date.toISOString()}>{formattedDate}</time>
+        <span aria-hidden="true">·</span>
+        <span>{readingTime}</span>
+      </div>
+
+      <h1 class="mt-3 max-w-[680px] text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-[var(--type-foreground)] sm:text-[38px]">
+        {post.data.title}
+      </h1>
+      <p class="mt-3 max-w-[620px] text-[16px] leading-relaxed text-[var(--type-muted)] sm:text-[17px]">
+        {post.data.summary}
+      </p>
+
+      {post.data.tags.length > 0 && (
+        <div class="mt-5 flex flex-wrap gap-1.5" aria-label="Tags">
+          {post.data.tags.map((tag) => (
+            <span class="blog-tag">{tag}</span>
+          ))}
+        </div>
+      )}
+    </header>
+
+    {post.data.coverImage && (
+      <figure class="inset pb-2">
+        <img
+          src={post.data.coverImage}
+          alt={post.data.title}
+          class="aspect-video w-full border border-[var(--line)] object-cover"
+          loading="eager"
+        />
+      </figure>
+    )}
+
+    <div class="essay">
+      <Content />
+    </div>
+
+    <nav
+      class="inset grid grid-cols-1 gap-4 border-t border-[var(--line)] py-6 text-[14px] font-medium sm:grid-cols-2"
+      aria-label="Adjacent posts"
+    >
+      <div>
+        {older && (
+          <a
+            href={`/blog/${older.slug}`}
+            class="inline-flex flex-col gap-0.5 text-[var(--type-body)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+          >
+            <span class="font-[family-name:var(--mono)] text-[11px] font-normal text-[var(--type-muted)]">
+              ← Previous
+            </span>
+            <span>{older.data.title}</span>
+          </a>
+        )}
+      </div>
+      <div class="sm:text-right">
+        {newer && (
+          <a
+            href={`/blog/${newer.slug}`}
+            class="inline-flex flex-col gap-0.5 text-[var(--type-body)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4 sm:items-end"
+          >
+            <span class="font-[family-name:var(--mono)] text-[11px] font-normal text-[var(--type-muted)]">
+              Next →
+            </span>
+            <span>{newer.data.title}</span>
+          </a>
+        )}
+      </div>
+    </nav>
+  </article>
+</BaseLayout>

@@ -1097,7 +1097,8 @@ body::after {
 }
 
 #experience .section-heading,
-#education .section-heading {
+#education .section-heading,
+#writing .section-heading {
   padding-bottom: 0;
 }
 
@@ -1677,6 +1678,10 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   color: var(--type-body);
 }
 
+.essay > :first-child {
+  margin-top: 0;
+}
+
 .essay h2 {
   font-size: 24px;
   font-weight: 550;
@@ -1687,8 +1692,35 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   color: var(--ink);
 }
 
+.essay h3 {
+  font-size: 19px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  margin-top: 28px;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
 .essay p {
   margin-top: 17px;
+}
+
+.essay strong {
+  color: var(--type-foreground);
+  font-weight: 600;
+}
+
+.essay a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease;
+}
+
+.essay a:hover {
+  text-decoration-color: var(--ink);
 }
 
 .essay ul,
@@ -1707,6 +1739,47 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   list-style: decimal;
 }
 
+.essay blockquote {
+  margin-top: 22px;
+  border-left: 2px solid var(--line);
+  padding-left: 16px;
+  color: var(--type-muted);
+  font-style: italic;
+}
+
+.essay :not(pre) > code {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--gutter);
+  padding: 1px 5px;
+  font-family: var(--mono);
+  font-size: 0.84em;
+  color: var(--type-foreground);
+}
+
+.essay pre {
+  margin-top: 22px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px 16px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.essay hr {
+  margin-block: 34px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.essay img {
+  margin-top: 22px;
+  width: 100%;
+  border: 1px solid var(--line);
+}
+
 @media (max-width: 639px) {
   .essay {
     margin-block: 40px;
@@ -1714,6 +1787,113 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   }
   .essay h2 {
     font-size: 21px;
+  }
+  .essay h3 {
+    font-size: 18px;
+  }
+}
+
+/* Blog list (matches Experience row rhythm) */
+.blog-list {
+  display: grid;
+}
+
+.blog-list-compact {
+  margin-top: 20px;
+}
+
+.blog-list [hidden] {
+  display: none !important;
+}
+
+.blog-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px 24px;
+  padding-block: 22px;
+  border-top: 1px solid var(--line);
+  transition: opacity 160ms ease;
+}
+
+.blog-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.blog-row-main {
+  min-width: 0;
+}
+
+.blog-row h2,
+.blog-row h3 {
+  font-size: 17px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: var(--type-foreground);
+  transition: text-decoration-color 160ms ease;
+}
+
+.blog-row:is(:hover, :focus-visible) h2,
+.blog-row:is(:hover, :focus-visible) h3 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.blog-row-summary {
+  margin-top: 5px;
+  max-width: 560px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--type-muted);
+}
+
+.blog-row-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--type-muted);
+  white-space: nowrap;
+}
+
+.blog-tags {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.blog-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--gutter);
+  padding: 2px 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--type-muted);
+}
+
+@media (max-width: 639px) {
+  .blog-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 18px;
+  }
+  .blog-row-meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .blog-row h2,
+  .blog-row h3 {
+    font-size: 16px;
   }
 }
 
