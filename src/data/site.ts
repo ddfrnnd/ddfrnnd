@@ -49,7 +49,7 @@ export const siteConfig = {
     { label: 'Dribbble', href: 'https://dribbble.com/ddfrnnd', icon: 'dribbble' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ddfrnnd', icon: 'linkedin' },
     { label: 'GitHub', href: 'https://github.com/ddfrnnd', icon: 'github' },
-    { label: 'Mail', href: 'mailto:ddfrnnda@gmail.com', icon: 'mail' },
+    { label: 'Mail', href: 'mailto:dedefernanda92@gmail.com', icon: 'mail' },
   ] satisfies SocialLink[],
   disciplines: [
     'UI/UX Design',
@@ -93,14 +93,14 @@ export const siteConfig = {
     {
       company: 'Harkat Negeri University',
       role: 'Informatics Engineering',
-      period: 'Undergraduate',
+      period: '2023 – Present',
       logo: '/images/logos/logo-harkat.webp',
       accent: '#7a1f2b',
     },
     {
       company: 'SMA N 02 Brebes',
       role: 'Natural Sciences',
-      period: 'High School',
+      period: '2020 – 2023',
       logo: '/images/logos/logo-smanda.webp',
     },
   ] as ExperienceItem[],
