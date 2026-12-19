@@ -11,73 +11,55 @@ interface Props {
 const { projects, showViewAll = true, showHeading = true } = Astro.props;
 ---
 
-<section id="projects">
+<section class="projects" id="projects">
   {showHeading && (
     <div class="section-heading inset">
       <h2>Projects</h2>
       {showViewAll && (
-        <a
-          class="text-[14px] font-medium text-[var(--type-body)] hover:underline hover:underline-offset-4"
-          href="/projects"
-        >
+        <a class="all-work" href="/projects">
           View all →
         </a>
       )}
     </div>
   )}
 
-  <div class="inset grid grid-cols-1 gap-x-[var(--work-gap)] gap-y-9 sm:grid-cols-2">
-    {projects.map((project) => (
-      <article class="group flex min-w-0 flex-col" data-project-category={project.data.category}>
-        <a
-          href={`/projects/${project.slug}`}
-          class="work-media block aspect-[16/9] overflow-hidden border border-[var(--line)] bg-[var(--gutter)]"
-        >
-          <ProjectCardVisual
-            title={project.data.title}
-            visual={project.data.visual}
-            accent={project.data.accent}
-            coverImage={project.data.coverImage}
-            coverVideo={project.data.coverVideo}
-          />
-        </a>
-
-        <div class="mt-3 flex flex-1 flex-col gap-1">
-          <div class="flex items-baseline justify-between gap-3">
-            <h3 class="min-w-0 truncate text-[17.5px] font-semibold leading-[24px] tracking-[-0.02em] text-[var(--type-foreground)]">
+  <div class="project-grid">
+    {projects.map((project) => {
+      const externalHref = project.data.liveUrl ?? project.data.repoUrl;
+      const storyHref = `/projects/${project.slug}`;
+      return (
+        <article class="showcase" data-project-category={project.data.category}>
+          <div class="work-media">
+            <a href={storyHref} aria-label={`Read the ${project.data.title} case study`}>
+              <ProjectCardVisual
+                title={project.data.title}
+                visual={project.data.visual}
+                accent={project.data.accent}
+                coverImage={project.data.coverImage}
+                coverVideo={project.data.coverVideo}
+              />
+            </a>
+          </div>
+          <div class="project-note">
+            <h3>
               <a
-                href={`/projects/${project.slug}`}
-                class="inline-flex items-center gap-1 hover:underline hover:underline-offset-4"
+                href={externalHref ?? storyHref}
+                target={externalHref ? '_blank' : undefined}
+                rel={externalHref ? 'noopener noreferrer' : undefined}
               >
-                <span class="truncate">{project.data.title}</span>
-                <svg
-                  class="h-3.5 w-3.5 shrink-0 text-[var(--type-muted)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
+                {project.data.title}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M7 7h10v10" /><path d="M7 17 17 7" />
                 </svg>
               </a>
             </h3>
-
-            <a
-              href={`/projects/${project.slug}`}
-              class="read-story shrink-0 text-[13px] font-medium text-[var(--type-muted)] hover:text-[var(--ink)]"
-            >
-              Read story <span aria-hidden="true">→</span>
+            <a class="read-story" href={storyHref}>
+              Case study <span aria-hidden="true">→</span>
             </a>
+            <p>{project.data.summary}</p>
           </div>
-
-          <p class="line-clamp-2 text-[14px] leading-[1.5] text-[var(--type-muted)]">
-            {project.data.summary}
-          </p>
-        </div>
-      </article>
-    ))}
+        </article>
+      );
+    })}
   </div>
 </section>

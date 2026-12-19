@@ -57,30 +57,22 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
   };
 
   return (
-    <section id="guestbook" className={mode === 'strip' ? 'inset pt-10 pb-14' : 'inset pb-14'}>
+    <div id="guestbook" className={mode === 'strip' ? 'inset' : 'inset pb-14'}>
       {mode === 'strip' && (
-        <div className="mb-5 flex items-center gap-4 border-t border-[var(--line)] pt-5 text-[14.5px] text-[var(--type-muted)]">
-          <h2 className="mr-auto font-normal text-[var(--type-muted)]">Guestbook</h2>
-          <a
-            href="/drawboard"
-            className="font-[550] text-[var(--ink)] hover:underline hover:underline-offset-4"
-          >
+        <div className="book-head">
+          <h2>Guestbook</h2>
+          <a href="/drawboard" className="draw-open">
             Leave a drawing
           </a>
-          <a
-            href="/drawboard/gallery"
-            className="hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
-          >
-            View all →
-          </a>
+          <a href="/drawboard/gallery">View all →</a>
         </div>
       )}
 
       {mode === 'strip' ? (
         <div className="guest-strip">
-          <div className="sketches flex w-max gap-3">
+          <div className="sketches">
             {sketches.map((entry) => (
-              <figure key={entry.id} className="m-0 w-[176px] sm:w-[191px]">
+              <figure key={entry.id}>
                 <button
                   type="button"
                   onClick={() => setSelected(entry)}
@@ -89,20 +81,15 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                 >
                   <SketchCanvas entry={entry} />
                 </button>
-                <figcaption className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-[var(--type-muted)]">
-                  <span className="truncate font-[family-name:var(--hand)] text-[16px] text-[var(--type-body)]">
-                    {entry.artist}
-                  </span>
-                  {entry.mine && (
-                    <span className="font-[family-name:var(--mono)] text-[10px] opacity-70">you</span>
-                  )}
+                <figcaption className="mt-1.5 truncate text-[13px] leading-[18px] text-[var(--type-muted)]">
+                  {entry.artist}
                 </figcaption>
               </figure>
             ))}
           </div>
         </div>
       ) : (
-        <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
+        <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
           {sketches.map((entry) => (
             <figure key={entry.id} className="m-0">
               <button
@@ -114,7 +101,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                 <SketchCanvas entry={entry} width={480} height={300} />
               </button>
               <figcaption className="mt-2 flex items-center justify-between gap-2 text-[13px] text-[var(--type-muted)]">
-                <span className="truncate font-[family-name:var(--hand)] text-[18px] text-[var(--type-body)]">
+                <span className="truncate font-[family-name:var(--hand)] text-[20px] leading-[22px] text-[var(--type-body)]">
                   {entry.artist}
                 </span>
                 <span className="font-[family-name:var(--mono)] text-[11px]">{entry.createdAt}</span>
@@ -126,7 +113,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
 
       <dialog
         ref={dialogRef}
-        className="editorial-dialog !w-[min(760px,calc(100%-24px))] !p-3"
+        className="editorial-dialog !w-[min(780px,94vw)] !p-3"
         onClose={() => setSelected(null)}
         onClick={(e) => {
           if (e.target === dialogRef.current) setSelected(null);
@@ -170,6 +157,6 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
           </div>
         )}
       </dialog>
-    </section>
+    </div>
   );
 }
