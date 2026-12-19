@@ -1448,6 +1448,40 @@ body::after {
   width: 200px;
   padding-right: 12px;
   margin: 0;
+  flex: none;
+}
+
+.guest-strip figcaption {
+  font-size: 13px;
+  color: var(--type-muted);
+  line-height: 18px;
+  margin-top: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-foot {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--type-muted);
+  margin-top: 16px;
+}
+
+.book-foot button {
+  min-height: 32px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+.book-foot button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--ink);
 }
 
 @media (max-width: 640px) {
@@ -1460,6 +1494,178 @@ body::after {
     gap: 14px;
     padding-bottom: 20px;
   }
+}
+
+/* Exact Vishal Search Dialog & Sketch Viewer Dialog */
+dialog.search-dialog {
+  width: min(560px, calc(100% - 40px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog.search-dialog::backdrop {
+  background: #1414147a;
+}
+
+:root:has(dialog.search-dialog[open]),
+:root:has(dialog.sketch-viewer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.dialog-heading h2 {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.dialog-heading button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 23px;
+  line-height: 28px;
+  padding: 0 8px;
+}
+
+.search-dialog input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--gutter);
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.search-results {
+  display: grid;
+  max-height: min(55dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 5px 5px;
+}
+
+.search-results a {
+  padding: 6px 0;
+  color: var(--ink);
+}
+
+.search-results [hidden] {
+  display: none !important;
+}
+
+.search-results a:hover,
+.search-results a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.search-results span {
+  padding: 6px 0;
+  color: var(--type-muted);
+}
+
+/* Exact Vishal Sketch Viewer Dialog */
+dialog.sketch-viewer {
+  margin: auto;
+  padding: 12px;
+  width: min(780px, 94vw, 133dvh);
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog.sketch-viewer::backdrop {
+  background: rgba(0, 0, 0, 0.53);
+}
+
+dialog.sketch-viewer .sketch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 5px 9px;
+  font-size: 16px;
+}
+
+dialog.sketch-viewer .sketch-head span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+dialog.sketch-viewer section {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  border-radius: 10px;
+}
+
+dialog.sketch-viewer button {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--type-muted);
+}
+
+dialog.sketch-viewer button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--ink);
+}
+
+dialog.sketch-viewer .remove-sketch {
+  color: #b4232a;
+}
+
+[data-theme="dark"] dialog.sketch-viewer .remove-sketch {
+  color: #ff8989;
+}
+
+dialog.sketch-viewer .confirm-sketch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 9px 4px 0;
+}
+
+dialog.sketch-viewer .confirm-sketch p {
+  flex: 1 1 225px;
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 0;
+  color: var(--type-muted);
+}
+
+dialog.sketch-viewer .confirm-sketch .remove-sketch {
+  background: #b4232a;
+  color: #ffffff;
+  padding: 0 16px;
+  border-radius: 9px;
+}
+
+dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
+  background: #981c24;
+  color: #ffffff;
+  text-decoration: none;
 }
 
 /* MDX Essay prose */
