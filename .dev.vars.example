@@ -1,0 +1,19 @@
+# Copy to .dev.vars for local Cloudflare Pages testing,
+# and add these as Secrets/Variables in Cloudflare Pages → Settings → Environment variables.
+
+# Exact HTTPS origin of your deployed site (optional strict CSRF check, no trailing slash).
+# Example: https://ddfrnnd.cv
+SITE_ORIGIN=https://ddfrnnd.cv
+
+# Secret password for Admin Delete Mode in /drawboard/gallery (lets you delete any visitor drawing).
+ADMIN_SECRET=change-this-to-a-long-random-secret
+
+# Resend API key for email notifications when someone posts a new drawing.
+# Create a free key at https://resend.com/api-keys
+RESEND_API_KEY=re_xxxxxxxxx
+
+# Destination email that receives new drawing alerts.
+NOTIFY_EMAIL=ddfrnnda@gmail.com
+
+# Sender address (must be verified in Resend, or use onboarding@resend.dev for initial testing).
+NOTIFY_FROM="Drawboard <onboarding@resend.dev>"

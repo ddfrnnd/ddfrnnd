@@ -10,6 +10,7 @@
     "check": "astro check"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "12.6.13",
     "@astrojs/mdx": "^4.3.0",
     "@astrojs/react": "^4.2.0",
     "@tailwindcss/vite": "^4.1.0",
