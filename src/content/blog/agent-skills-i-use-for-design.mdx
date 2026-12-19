@@ -1,0 +1,31 @@
+---
+title: 'The agent skills I use for design'
+summary: 'Three skill collections I keep installed so my agents design with taste, exact values, and a rulebook — not vibes.'
+date: 2026-12-20
+tags: ['Design', 'AI', 'Workflow']
+draft: false
+---
+
+Agents are fast, but left alone they design by vibes: the wrong easing, a border where a shadow should be, spacing that almost lines up. Skills fix that. They are instruction packs that teach an agent how a specific person thinks about interface design, and I keep three collections installed.
+
+## userinterface-wiki — the rulebook
+
+[userinterface-wiki](https://github.com/raphaelsalaja/userinterface-wiki) by Raphael Salaja is one big skill: 152 rules across 12 categories, ordered by impact. Animation principles and timing first (user animations under 300ms, springs for gestures, ease-out for entrances), then exit animations, CSS pseudo-elements, audio feedback, sound synthesis, morphing icons, container animation, the Laws of UX, predictive prefetching, typography, and visual design details like concentric radius and layered shadows.
+
+I use it as a checklist. When an agent writes or reviews interface code, the wiki gives it concrete rules to check against and report back with, instead of generic advice. It is the closest thing to a linter for design decisions.
+
+## jakubkrehel/skills — the specialists
+
+[jakubkrehel/skills](https://github.com/jakubkrehel/skills) by Jakub Krehel is the opposite shape: 17 separate skills, one per discipline. `better-ui`, `better-motion`, `better-typography`, `better-colors`, `better-accessibility`, `better-layout`, and `better-writing` each go deep on their area with exact values — radius, optical alignment, duration, easing, contrast. `better-interface` reviews a whole screen across all of them and returns one ranked report.
+
+There are also workflow skills: `build-design` builds UI from a Figma file or image, `break` stress-tests a component under every scenario that can reach it, `viewport-audit` checks every width from phone to desktop, and `variant` builds multiple versions of a component so you can pick. I reach for these when one specific thing needs to be right, not just close.
+
+## emilkowalski/skills — the taste
+
+[emilkowalski/skills](https://github.com/emilkowalski/skills) by Emil Kowalski, who worked at Vercel and Linear, is 22 skills focused mostly on motion. `emil-design-eng` is the main one, then `animate`, `review-animations`, `improve-animations`, `find-animation-opportunities` — and its opposite, `remove-animations`, for motion that should not exist at all. There is `choreograph` for elements that animate together, `gestures` for drag and sheet interactions, `apple-design` distilled from Apple's WWDC talks, and `learn-taste`, which turns your design corrections into rules in a `DESIGN.md` so the next agent does not repeat the same mistakes.
+
+His argument is the one I agree with most: agents do not have taste, but taste can be written down. These skills are basically a list of the small mistakes agents make, and how to fix each one.
+
+## How they fit together
+
+The three overlap on motion, but from different angles. The wiki sets the limits, Jakub's skills give the exact values, and Emil's explain why. Between them, an agent stops guessing and starts making decisions I would actually make — which is the whole point of using skills instead of longer prompts.
