@@ -13,7 +13,7 @@ interface Props {
 }
 
 const {
-  title = `${siteConfig.name} — ${siteConfig.role}`,
+  title = siteConfig.name,
   description = siteConfig.description,
   showFooterArt = true,
   minimalFooter = false,
@@ -28,7 +28,8 @@ const searchEntries: SearchEntry[] = [
     href: `/projects/${p.slug}`,
     group: 'Projects' as const,
   })),
-  { title: 'All Projects', subtitle: 'Selected web, mobile, UI & motion case studies', href: '/projects', group: 'Pages' },
+  { title: 'All Projects', subtitle: 'Selected web, mobile, and game case studies', href: '/projects', group: 'Pages' },
+  { title: 'Resume / CV', subtitle: 'Experience, education, skills, and printable PDF', href: siteConfig.resumeUrl, group: 'Pages' },
   { title: 'Drawboard', subtitle: 'Leave a sketch in the visitor guestbook', href: '/drawboard', group: 'Pages' },
   { title: 'Guestbook Gallery', subtitle: 'All visitor drawings', href: '/drawboard/gallery', group: 'Pages' },
 ];
@@ -66,88 +67,57 @@ const searchEntries: SearchEntry[] = [
     <div class="side-glass" aria-hidden="true"></div>
     <div class="page-frame">
       <header class="nav" data-site-nav>
-        <a class="brand flex items-center gap-2 text-[16px] font-medium tracking-[-0.015em]" href="/">
+        <a class="brand" href="/">
           <span class="brand-mark" aria-hidden="true"></span>
           <span>{siteConfig.brand}</span>
         </a>
 
-        <nav class="relative flex items-center gap-3 md:gap-4" aria-label="Main navigation">
-          <div
-            id="nav-links"
-            data-nav-links
-            class="hidden items-center gap-6 text-[14px] font-medium text-[var(--type-foreground)] md:flex"
-          >
-            <a class="hover:underline hover:underline-offset-4" href="/#about">About</a>
-            <a class="hover:underline hover:underline-offset-4" href="/projects">Projects</a>
-            <a class="hover:underline hover:underline-offset-4" href="/#experience">Experience</a>
-            <a class="hover:underline hover:underline-offset-4" href="/#education">Education</a>
-            <a class="hover:underline hover:underline-offset-4" href="/drawboard">Draw</a>
+        <nav class="nav-end" aria-label="Main">
+          <div class="nav-links" id="nav-links" data-nav-links>
+            <a href="/#about">About</a>
+            <a href="/projects">Projects</a>
+            <a href="/#experience">Experience</a>
+            <a href="/#education">Education</a>
+            <a href={siteConfig.resumeUrl}>Resume</a>
           </div>
 
-          <button
-            type="button"
-            data-search-trigger
-            aria-label="Search portfolio"
-            class="hidden h-9 min-w-[118px] items-center justify-between gap-2 rounded-md border border-[var(--line)] bg-[rgba(var(--glass-rgb),0.55)] px-2 text-[12px] text-[var(--type-muted)] transition-colors hover:bg-[rgba(var(--glass-rgb),0.9)] md:flex"
-          >
-            <span class="inline-flex items-center gap-1.5">
-              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <span>Search</span>
-            </span>
-            <kbd data-shortcut-kbd class="inline-flex h-[18px] items-center rounded border border-[var(--line)] bg-[var(--paper)] px-1.5 font-[family-name:var(--mono)] text-[10.5px] font-medium text-[var(--type-muted)]">⌘K</kbd>
+          <button class="search-trigger" type="button" data-search-trigger aria-label="Search">
+            <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Search</span>
+            <kbd data-shortcut-kbd>⌘K</kbd>
           </button>
 
-          <button
-            type="button"
-            data-search-trigger
-            aria-label="Search portfolio"
-            class="grid h-9 w-9 place-items-center rounded-full text-[var(--type-foreground)] hover:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] md:hidden"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </button>
+          <span class="nav-divider" aria-hidden="true"></span>
 
-          <span class="h-[17px] w-px bg-[var(--line)]" aria-hidden="true"></span>
-
-          <button
-            type="button"
-            data-theme-toggle
-            aria-label="Toggle dark theme"
-            aria-pressed="false"
-            class="theme-toggle grid h-8 w-8 place-items-center rounded-full text-[var(--ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)]"
-          >
-            <svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
-            </svg>
-            <svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4" /><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
-            </svg>
-          </button>
+          <span class="theme-pill">
+            <button
+              class="icon-button theme-toggle"
+              type="button"
+              data-theme-toggle
+              aria-label="Dark theme"
+              aria-pressed="false"
+            >
+              <svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+              </svg>
+              <svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+              </svg>
+            </button>
+          </span>
 
           <button
+            class="icon-button menu-toggle"
             type="button"
             data-menu-toggle
             aria-label="Open menu"
             aria-expanded="false"
-            aria-controls="mobile-nav-drawer"
-            class="grid h-9 w-9 place-items-center rounded-full text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] md:hidden"
+            aria-controls="nav-links"
           >
-            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
               <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
             </svg>
           </button>
-
-          <div
-            id="mobile-nav-drawer"
-            data-mobile-drawer
-            hidden
-            class="absolute top-[calc(100%+8px)] right-0 z-30 grid w-48 gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1.5 shadow-lg md:hidden"
-          >
-            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/#about">About</a>
-            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/projects">Projects</a>
-            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/#experience">Experience</a>
-            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/#education">Education</a>
-            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/drawboard">Drawboard</a>
-          </div>
         </nav>
       </header>
 
@@ -155,7 +125,7 @@ const searchEntries: SearchEntry[] = [
         <slot />
       </main>
 
-      <footer class:list={['footer-band', minimalFooter && 'min-h-0 border-t border-[var(--line)]']}>
+      <footer class:list={['footer-band', minimalFooter && '!min-h-0 border-t border-[var(--line)]']}>
         {showFooterArt && !minimalFooter && <CoverArt variant="footer" phase={4.7} />}
         <div class:list={['footer-meta', minimalFooter && '!bg-none !pt-6']}>
           <p>© {new Date().getFullYear()} {siteConfig.name}</p>
@@ -175,7 +145,7 @@ const searchEntries: SearchEntry[] = [
       const sunIcon = themeBtn?.querySelector<SVGElement>('[data-icon-sun]');
       const shortcutKbd = document.querySelector<HTMLElement>('[data-shortcut-kbd]');
       const menuToggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
-      const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-drawer]');
+      const navLinks = document.querySelector<HTMLElement>('[data-nav-links]');
 
       if (shortcutKbd && !/Mac|iPhone|iPad/i.test(navigator.userAgent)) {
         shortcutKbd.textContent = 'Ctrl K';
@@ -184,7 +154,7 @@ const searchEntries: SearchEntry[] = [
       const updateIcon = (dark: boolean) => {
         moonIcon?.classList.toggle('hidden', dark);
         sunIcon?.classList.toggle('hidden', !dark);
-        themeBtn?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+        themeBtn?.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
       };
 
       if (themeBtn) {
@@ -198,25 +168,29 @@ const searchEntries: SearchEntry[] = [
         });
       });
 
-      if (menuToggle && mobileDrawer) {
+      if (menuToggle && navLinks) {
         const closeMenu = () => {
-          mobileDrawer.hidden = true;
+          document.documentElement.classList.remove('menu-open');
           menuToggle.setAttribute('aria-expanded', 'false');
         };
         menuToggle.addEventListener('click', (e) => {
           e.stopPropagation();
-          const opening = mobileDrawer.hidden;
-          mobileDrawer.hidden = !opening;
-          menuToggle.setAttribute('aria-expanded', String(opening));
+          const open = document.documentElement.classList.toggle('menu-open');
+          menuToggle.setAttribute('aria-expanded', String(open));
         });
-        mobileDrawer.querySelectorAll('a').forEach((link) => {
+        navLinks.querySelectorAll('a').forEach((link) => {
           link.addEventListener('click', closeMenu);
         });
         document.addEventListener('click', (e) => {
-          if (!mobileDrawer.hidden && !mobileDrawer.contains(e.target as Node)) closeMenu();
+          if (
+            document.documentElement.classList.contains('menu-open') &&
+            !navLinks.contains(e.target as Node)
+          ) {
+            closeMenu();
+          }
         });
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !mobileDrawer.hidden) closeMenu();
+          if (e.key === 'Escape') closeMenu();
         });
       }
 
