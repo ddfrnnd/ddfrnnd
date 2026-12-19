@@ -170,7 +170,7 @@ export async function sendNewDrawingEmail(
         </a>
       </p>
       <p style="margin: 0; color: #737370; font-size: 12px;">
-        ID: <code>${escapeHtml(drawing.id)}</code> · Use Admin mode in the gallery to remove it if needed.
+        ID: <code>${escapeHtml(drawing.id)}</code> · <a href="${galleryUrl}?admin" style="color: #737370;">Moderate / delete</a>
       </p>
     </div>
   `.trim();

@@ -80,7 +80,24 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
     const initial = !reduced.matches;
     movingRef.current = initial;
     setMoving(initial);
-  }, []);
+
+    if (mode !== 'grid') return;
+
+    // Hidden admin trigger: open /drawboard/gallery?admin (or #admin) or press Shift+Alt+A.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('admin') || url.hash === '#admin') {
+      setShowAdminPrompt(true);
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.shiftKey && e.altKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setShowAdminPrompt(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode]);
 
   useEffect(() => {
     movingRef.current = moving;
@@ -313,6 +330,12 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
     setSavedAdminKey(candidate);
     setAdminInput('');
     setShowAdminPrompt(false);
+    const cleanUrl = new URL(window.location.href);
+    if (cleanUrl.searchParams.has('admin') || cleanUrl.hash === '#admin') {
+      cleanUrl.searchParams.delete('admin');
+      if (cleanUrl.hash === '#admin') cleanUrl.hash = '';
+      window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
     await reload(candidate);
   };
 
@@ -406,7 +429,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
             </div>
           )}
 
-          {isRemote && (
+          {isRemote && (isAdmin || showAdminPrompt) && (
             <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5 text-[12.5px] text-[var(--type-muted)]">
               {isAdmin ? (
                 <>
@@ -419,7 +442,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                     Exit admin
                   </button>
                 </>
-              ) : showAdminPrompt ? (
+              ) : (
                 <form onSubmit={handleAdminSubmit} className="flex w-full flex-wrap items-center gap-2">
                   <input
                     type="password"
@@ -440,6 +463,12 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                     onClick={() => {
                       setShowAdminPrompt(false);
                       setAdminError('');
+                      const cleanUrl = new URL(window.location.href);
+                      if (cleanUrl.searchParams.has('admin') || cleanUrl.hash === '#admin') {
+                        cleanUrl.searchParams.delete('admin');
+                        if (cleanUrl.hash === '#admin') cleanUrl.hash = '';
+                        window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+                      }
                     }}
                     className="h-8 px-2 hover:text-[var(--ink)]"
                   >
@@ -447,14 +476,6 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                   </button>
                   {adminError && <span className="text-[#b4232a] dark:text-[#ff8989]">{adminError}</span>}
                 </form>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowAdminPrompt(true)}
-                  className="ml-auto opacity-60 hover:opacity-100 hover:underline hover:underline-offset-4"
-                >
-                  Admin
-                </button>
               )}
             </div>
           )}
