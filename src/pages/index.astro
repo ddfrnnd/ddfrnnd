@@ -23,8 +23,21 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     <div class="experience-list inset">
       {siteConfig.experience.map((item) => (
         <div class="experience-row">
-          <span class="logo-tile" style={`background: ${item.accent ?? '#141414'};`}>
-            {item.badge}
+          <span
+            class:list={[
+              'logo-tile',
+              item.logo && 'has-logo',
+              item.logoFit === 'cover' && 'is-cover',
+            ]}
+            style={`background: ${item.accent ?? (item.logo ? '#ffffff' : '#141414')};`}
+          >
+            {item.useBrandMark ? (
+              <span class="brand-mark" aria-hidden="true"></span>
+            ) : item.logo ? (
+              <img src={item.logo} alt={item.company} width="40" height="40" loading="lazy" />
+            ) : (
+              item.badge ?? item.company.slice(0, 2).toUpperCase()
+            )}
           </span>
           <div>
             <h3>{item.company}</h3>
@@ -43,8 +56,21 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     <div class="experience-list inset">
       {siteConfig.education.map((item) => (
         <div class="experience-row">
-          <span class="logo-tile" style={`background: ${item.accent ?? '#7a1f2b'};`}>
-            {item.badge}
+          <span
+            class:list={[
+              'logo-tile',
+              item.logo && 'has-logo',
+              item.logoFit === 'cover' && 'is-cover',
+            ]}
+            style={`background: ${item.accent ?? (item.logo ? '#ffffff' : '#7a1f2b')};`}
+          >
+            {item.useBrandMark ? (
+              <span class="brand-mark" aria-hidden="true"></span>
+            ) : item.logo ? (
+              <img src={item.logo} alt={item.company} width="40" height="40" loading="lazy" />
+            ) : (
+              item.badge ?? item.company.slice(0, 2).toUpperCase()
+            )}
           </span>
           <div>
             <h3>{item.company}</h3>
