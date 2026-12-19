@@ -1,0 +1,42 @@
+---
+interface Props {
+  title: string;
+  visual: 'shader-studio' | 'mobile-flow' | 'motion-kit' | 'editorial-web';
+  accent: string;
+  coverImage?: string;
+  coverVideo?: string;
+}
+
+const { title, visual, accent, coverImage, coverVideo } = Astro.props;
+---
+
+{coverVideo ? (
+  <video
+    src={coverVideo}
+    poster={coverImage}
+    muted
+    loop
+    playsinline
+    autoplay
+    preload="metadata"
+    aria-label={title}
+    class="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease)] group-hover:scale-[1.025]"
+  />
+) : coverImage ? (
+  <img
+    src={coverImage}
+    alt={title}
+    loading="lazy"
+    decoding="async"
+    class="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease)] group-hover:scale-[1.025]"
+  />
+) : (
+  <div
+    class="relative flex h-full w-full items-center justify-center overflow-hidden bg-[var(--gutter)] transition-transform duration-500 ease-[var(--ease)] group-hover:scale-[1.02]"
+    style={`--card-accent: ${accent};`}
+  >
+    <span class="font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
+      {title} · {visual}
+    </span>
+  </div>
+)}

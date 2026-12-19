@@ -1,0 +1,34 @@
+---
+interface Props {
+  variant?: 'cover' | 'footer';
+  phase?: number;
+}
+
+const { variant = 'cover', phase = 0 } = Astro.props;
+const isFooter = variant === 'footer';
+---
+
+<div
+  class:list={[
+    'shader-surface',
+    isFooter ? 'footer-art' : 'cover',
+  ]}
+  aria-hidden="true"
+>
+  <canvas data-cover-canvas data-phase={String(phase)}></canvas>
+</div>
+
+<script>
+  import { mountCoverShader } from '../lib/cover-shader';
+
+  function initShaders() {
+    document.querySelectorAll<HTMLCanvasElement>('[data-cover-canvas]').forEach((canvas) => {
+      if (canvas.dataset.mounted === 'true') return;
+      canvas.dataset.mounted = 'true';
+      mountCoverShader(canvas);
+    });
+  }
+
+  initShaders();
+  document.addEventListener('astro:after-swap', initShaders);
+</script>
