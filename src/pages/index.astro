@@ -1,0 +1,98 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CoverArt from '../components/CoverArt.astro';
+import HeroProfile from '../components/HeroProfile.astro';
+import ProjectsSection from '../components/ProjectsSection.astro';
+import GuestbookStrip from '../components/GuestbookStrip';
+import { siteConfig } from '../data/site';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout>
+  <CoverArt variant="cover" phase={0} />
+  <HeroProfile />
+
+  <ProjectsSection projects={projects} showViewAll={true} />
+
+  <section id="experience">
+    <div class="section-heading inset !pb-4">
+      <h2>Experience</h2>
+    </div>
+    <div class="inset grid gap-5 pt-2">
+      {siteConfig.experience.map((item) => (
+        <div class="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
+          <span
+            class="logo-tile grid h-10 w-10 place-items-center font-[family-name:var(--mono)] text-[11px] font-medium text-white"
+            style={`background: ${item.accent ?? '#141414'};`}
+          >
+            {item.badge}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-[16px] font-semibold leading-snug text-[var(--type-foreground)]">
+              {item.company}
+            </h3>
+            <p class="text-[14px] text-[var(--type-muted)]">
+              {item.role} • {item.location}
+            </p>
+          </div>
+          <p class="text-right font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)] tabular-nums">
+            {item.period}
+          </p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="education">
+    <div class="section-heading inset !pb-4">
+      <h2>Education</h2>
+    </div>
+    <div class="inset grid gap-5 pt-2">
+      {siteConfig.education.map((item) => (
+        <div class="grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1">
+          <span
+            class="logo-tile grid h-10 w-10 place-items-center font-[family-name:var(--mono)] text-[11px] font-medium text-white"
+            style={`background: ${item.accent ?? '#7a1f2b'};`}
+          >
+            {item.badge}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-[16px] font-semibold leading-snug text-[var(--type-foreground)]">
+              {item.company}
+            </h3>
+            <p class="text-[14px] text-[var(--type-muted)]">
+              {item.role} • {item.location}
+            </p>
+          </div>
+          <p class="text-right font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)] tabular-nums">
+            {item.period}
+          </p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section
+    class="inset mt-14 border-t border-[var(--line)] pt-7 pb-4"
+    aria-labelledby="closing-contact-title"
+  >
+    <h2
+      id="closing-contact-title"
+      class="text-[17px] font-normal leading-7 text-[var(--type-foreground)] opacity-75 sm:text-[18px]"
+    >
+      {siteConfig.closingTitle}
+    </h2>
+    <p class="mt-2">
+      <a
+        href={`mailto:${siteConfig.email}`}
+        class="text-[15px] font-medium text-[var(--type-foreground)] hover:underline hover:underline-offset-4"
+      >
+        {siteConfig.email}
+      </a>
+    </p>
+  </section>
+
+  <GuestbookStrip client:visible mode="strip" />
+</BaseLayout>

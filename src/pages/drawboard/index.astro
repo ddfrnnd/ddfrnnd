@@ -1,0 +1,35 @@
+---
+import '../../styles/global.css';
+import '../../styles/drawboard.css';
+import DrawboardApp from '../../components/DrawboardApp';
+import { siteConfig } from '../../data/site';
+---
+
+<!doctype html>
+<html lang="en" data-theme="light" class="drawboard-page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drawboard · {siteConfig.name}</title>
+    <meta name="description" content={`Leave a drawing in ${siteConfig.name}'s guestbook.`} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>@view-transition{navigation:auto}</style>
+    <script is:inline>
+      try {
+        if (localStorage.getItem('portfolio-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+      document.documentElement.classList.add('theme-instant');
+      addEventListener('load', () =>
+        requestAnimationFrame(() => document.documentElement.classList.remove('theme-instant'))
+      );
+    </script>
+    <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/caveat.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <DrawboardApp client:load />
+  </body>
+</html>
