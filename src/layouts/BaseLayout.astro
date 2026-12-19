@@ -3,7 +3,6 @@ import { getCollection } from 'astro:content';
 import '../styles/global.css';
 import { siteConfig } from '../data/site';
 import CoverArt from '../components/CoverArt.astro';
-import SearchDialog, { type SearchEntry } from '../components/SearchDialog';
 
 interface Props {
   title?: string;
@@ -21,17 +20,21 @@ const {
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 
-const searchEntries: SearchEntry[] = [
+const searchEntries = [
+  { label: 'About', href: '/#about' },
+  { label: 'Contact', href: '/#contact' },
+  { label: 'Projects', href: '/#projects' },
+  { label: 'Experience', href: '/#experience' },
+  { label: 'Education', href: '/#education' },
+  { label: 'Resume', href: siteConfig.resumeUrl },
+  { label: 'Drawboard', href: '/#guestbook' },
   ...projects.map((p) => ({
-    title: p.data.title,
-    subtitle: `${p.data.category} · ${p.data.summary}`,
+    label: `${p.data.title} · Case study`,
     href: `/projects/${p.slug}`,
-    group: 'Projects' as const,
   })),
-  { title: 'All Projects', subtitle: 'Selected web, mobile, and game case studies', href: '/projects', group: 'Pages' },
-  { title: 'Resume / CV', subtitle: 'Experience, education, skills, and printable PDF', href: siteConfig.resumeUrl, group: 'Pages' },
-  { title: 'Drawboard', subtitle: 'Leave a sketch in the visitor guestbook', href: '/drawboard', group: 'Pages' },
-  { title: 'Guestbook Gallery', subtitle: 'All visitor drawings', href: '/drawboard/gallery', group: 'Pages' },
+  { label: 'All projects', href: '/projects' },
+  { label: 'Leave a drawing', href: '/drawboard' },
+  { label: 'Sketch gallery', href: '/drawboard/gallery' },
 ];
 ---
 
@@ -134,7 +137,27 @@ const searchEntries: SearchEntry[] = [
       </footer>
     </div>
 
-    <SearchDialog client:idle items={searchEntries} />
+    <dialog class="search-dialog" data-search-dialog aria-labelledby="search-label">
+      <form method="dialog" class="dialog-heading">
+        <h2 id="search-label">Search</h2>
+        <button type="submit" aria-label="Close">×</button>
+      </form>
+      <input
+        type="search"
+        data-search-input
+        aria-label="Search the portfolio"
+        placeholder="Search the portfolio"
+        autocomplete="off"
+      />
+      <div class="search-results" data-search-results>
+        {searchEntries.map((item) => (
+          <a href={item.href} data-search-item={item.label.toLowerCase()}>
+            {item.label}
+          </a>
+        ))}
+        <span data-search-empty hidden>No results</span>
+      </div>
+    </dialog>
 
     <script>
       import { attachTheme } from '../lib/theme';
@@ -151,6 +174,89 @@ const searchEntries: SearchEntry[] = [
         shortcutKbd.textContent = 'Ctrl K';
       }
 
+      // Bind native Search dialog first so it works instantaneously with zero hydration delay.
+      const searchDialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+      const searchInput = searchDialog?.querySelector<HTMLInputElement>('[data-search-input]');
+      const searchResults = searchDialog?.querySelector<HTMLElement>('[data-search-results]');
+      const searchItems = searchResults
+        ? Array.from(searchResults.querySelectorAll<HTMLAnchorElement>('[data-search-item]'))
+        : [];
+      const searchEmpty = searchResults?.querySelector<HTMLElement>('[data-search-empty]');
+
+      const filterSearch = () => {
+        if (!searchInput || !searchResults) return;
+        const q = searchInput.value.trim().toLowerCase();
+        let count = 0;
+        for (const link of searchItems) {
+          const match = !q || (link.dataset.searchItem?.includes(q) ?? false);
+          link.hidden = !match;
+          if (match) count++;
+        }
+        if (searchEmpty) searchEmpty.hidden = count > 0;
+        searchResults.scrollTop = 0;
+      };
+
+      const openSearch = () => {
+        if (!searchDialog || searchDialog.open) return;
+        if (document.documentElement.classList.contains('switching-theme')) return;
+        document.documentElement.classList.remove('menu-open');
+        menuToggle?.setAttribute('aria-expanded', 'false');
+        if (searchInput) searchInput.value = '';
+        filterSearch();
+        searchDialog.showModal();
+        searchDialog.scrollTop = 0;
+        requestAnimationFrame(() => searchInput?.focus());
+      };
+
+      document.querySelectorAll('[data-search-trigger]').forEach((btn) => {
+        btn.addEventListener('click', openSearch);
+      });
+
+      searchDialog?.addEventListener('click', (e) => {
+        if (e.target === searchDialog) searchDialog.close();
+      });
+
+      searchInput?.addEventListener('input', filterSearch);
+
+      searchInput?.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
+        const first = searchItems.find((a) => !a.hidden);
+        if (!first) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          first.click();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          first.focus();
+        }
+      });
+
+      for (const link of searchItems) {
+        link.addEventListener('click', () => searchDialog?.close());
+        link.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+          e.preventDefault();
+          const visible = searchItems.filter((a) => !a.hidden);
+          const idx = visible.indexOf(link);
+          if (e.key === 'ArrowDown') {
+            visible[idx + 1]?.focus();
+          } else if (idx > 0) {
+            visible[idx - 1]?.focus();
+          } else {
+            searchInput?.focus();
+          }
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (searchDialog?.open) searchDialog.close();
+          else openSearch();
+        }
+      });
+
+      // Symbiote theme toggle
       const updateIcon = (dark: boolean) => {
         moonIcon?.classList.toggle('hidden', dark);
         sunIcon?.classList.toggle('hidden', !dark);
@@ -158,16 +264,15 @@ const searchEntries: SearchEntry[] = [
       };
 
       if (themeBtn) {
-        updateIcon(document.documentElement.dataset.theme === 'dark');
-        attachTheme(themeBtn, updateIcon);
+        try {
+          updateIcon(document.documentElement.dataset.theme === 'dark');
+          attachTheme(themeBtn, updateIcon);
+        } catch (err) {
+          console.error('Theme toggle init failed', err);
+        }
       }
 
-      document.querySelectorAll('[data-search-trigger]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          window.dispatchEvent(new CustomEvent('open-portfolio-search'));
-        });
-      });
-
+      // Mobile menu toggle
       if (menuToggle && navLinks) {
         const closeMenu = () => {
           document.documentElement.classList.remove('menu-open');
