@@ -91,17 +91,16 @@ export const siteConfig = {
   education: [
     {
       company: 'Harkat Negeri University',
-      role: 'Informatics Engineering • Tegal, Central Java',
+      role: 'Informatics Engineering',
       period: 'Undergraduate',
       logo: '/images/logos/logo-harkat.jpg',
       accent: '#7a1f2b',
     },
     {
       company: 'SMA N 02 Brebes',
-      role: 'Natural Sciences • Brebes',
+      role: 'Natural Sciences',
       period: 'High School',
-      badge: 'S2',
-      accent: '#334155',
+      logo: '/images/logos/logo-smanda.jpg',
     },
   ] as ExperienceItem[],
 };
