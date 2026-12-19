@@ -1,0 +1,232 @@
+---
+import { getCollection } from 'astro:content';
+import '../styles/global.css';
+import { siteConfig } from '../data/site';
+import CoverArt from '../components/CoverArt.astro';
+import SearchDialog, { type SearchEntry } from '../components/SearchDialog';
+
+interface Props {
+  title?: string;
+  description?: string;
+  showFooterArt?: boolean;
+  minimalFooter?: boolean;
+}
+
+const {
+  title = `${siteConfig.name} — ${siteConfig.role}`,
+  description = siteConfig.description,
+  showFooterArt = true,
+  minimalFooter = false,
+} = Astro.props;
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+
+const searchEntries: SearchEntry[] = [
+  ...projects.map((p) => ({
+    title: p.data.title,
+    subtitle: `${p.data.category} · ${p.data.summary}`,
+    href: `/projects/${p.slug}`,
+    group: 'Projects' as const,
+  })),
+  { title: 'All Projects', subtitle: 'Selected web, mobile, UI & motion case studies', href: '/projects', group: 'Pages' },
+  { title: 'Drawboard', subtitle: 'Leave a sketch in the visitor guestbook', href: '/drawboard', group: 'Pages' },
+  { title: 'Guestbook Gallery', subtitle: 'All visitor drawings', href: '/drawboard/gallery', group: 'Pages' },
+];
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>@view-transition{navigation:auto}</style>
+    <script is:inline>
+      try {
+        if (localStorage.getItem('portfolio-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.classList.add('dark');
+        }
+      } catch {}
+      document.documentElement.classList.add('theme-instant');
+      addEventListener('load', () =>
+        requestAnimationFrame(() => document.documentElement.classList.remove('theme-instant'))
+      );
+    </script>
+    <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-mono-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/pixelify-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body id="top">
+    <div class="side-glass" aria-hidden="true"></div>
+    <div class="page-frame">
+      <header class="nav" data-site-nav>
+        <a class="brand flex items-center gap-2 text-[16px] font-medium tracking-[-0.015em]" href="/">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>{siteConfig.brand}</span>
+        </a>
+
+        <nav class="relative flex items-center gap-3 md:gap-3.5" aria-label="Main navigation">
+          <div
+            id="nav-links"
+            data-nav-links
+            class="hidden items-center gap-6 pr-1.5 text-[14px] font-medium text-[var(--type-foreground)] md:flex"
+          >
+            <a class="hover:underline hover:underline-offset-4" href="/#about">About</a>
+            <a class="hover:underline hover:underline-offset-4" href="/projects">Projects</a>
+            <a class="hover:underline hover:underline-offset-4" href="/#experience">Experience</a>
+            <a class="hover:underline hover:underline-offset-4" href="/#education">Education</a>
+            <a class="hover:underline hover:underline-offset-4" href="/drawboard">Draw</a>
+          </div>
+
+          <button
+            type="button"
+            data-search-trigger
+            aria-label="Search portfolio"
+            class="hidden h-9 min-w-[118px] items-center justify-between gap-2 rounded-md border border-[var(--line)] bg-[rgba(var(--glass-rgb),0.55)] px-2 text-[12px] text-[var(--type-muted)] transition-colors hover:bg-[rgba(var(--glass-rgb),0.9)] md:flex"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Search</span>
+            </span>
+            <kbd data-shortcut-kbd class="inline-flex h-[18px] items-center rounded border border-[var(--line)] bg-[var(--paper)] px-1.5 font-[family-name:var(--mono)] text-[10.5px] font-medium text-[var(--type-muted)]">⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            data-search-trigger
+            aria-label="Search portfolio"
+            class="grid h-9 w-9 place-items-center rounded-full text-[var(--type-foreground)] hover:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] md:hidden"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+
+          <span class="h-[17px] w-px bg-[var(--line)]" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            data-theme-toggle
+            aria-label="Toggle dark theme"
+            aria-pressed="false"
+            class="theme-toggle grid h-8 w-8 place-items-center rounded-full text-[var(--ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)]"
+          >
+            <svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+            </svg>
+            <svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            data-menu-toggle
+            aria-label="Open menu"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+            class="grid h-9 w-9 place-items-center rounded-full text-[var(--ink)] hover:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] md:hidden"
+          >
+            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+            </svg>
+          </button>
+
+          <div
+            id="mobile-nav-drawer"
+            data-mobile-drawer
+            hidden
+            class="absolute top-[calc(100%+8px)] right-0 z-30 grid w-48 gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1.5 shadow-lg md:hidden"
+          >
+            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/#about">About</a>
+            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/projects">Projects</a>
+            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/#experience">Experience</a>
+            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/#education">Education</a>
+            <a class="rounded-lg px-3 py-2 text-[14px] text-[var(--type-foreground)] hover:bg-[var(--gutter)]" href="/drawboard">Drawboard</a>
+          </div>
+        </nav>
+      </header>
+
+      <main>
+        <slot />
+      </main>
+
+      <footer class:list={['footer-band', minimalFooter && 'min-h-0 border-t border-[var(--line)]']}>
+        {showFooterArt && !minimalFooter && <CoverArt variant="footer" phase={4.7} />}
+        <div class:list={['footer-meta', minimalFooter && '!bg-none !pt-6']}>
+          <p>© {new Date().getFullYear()} {siteConfig.name}</p>
+          <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        </div>
+      </footer>
+    </div>
+
+    <SearchDialog client:idle items={searchEntries} />
+
+    <script>
+      import { attachTheme } from '../lib/theme';
+
+      const nav = document.querySelector<HTMLElement>('[data-site-nav]');
+      const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+      const moonIcon = themeBtn?.querySelector<SVGElement>('[data-icon-moon]');
+      const sunIcon = themeBtn?.querySelector<SVGElement>('[data-icon-sun]');
+      const shortcutKbd = document.querySelector<HTMLElement>('[data-shortcut-kbd]');
+      const menuToggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+      const mobileDrawer = document.querySelector<HTMLElement>('[data-mobile-drawer]');
+
+      if (shortcutKbd && !/Mac|iPhone|iPad/i.test(navigator.userAgent)) {
+        shortcutKbd.textContent = 'Ctrl K';
+      }
+
+      const updateIcon = (dark: boolean) => {
+        moonIcon?.classList.toggle('hidden', dark);
+        sunIcon?.classList.toggle('hidden', !dark);
+        themeBtn?.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      };
+
+      if (themeBtn) {
+        updateIcon(document.documentElement.dataset.theme === 'dark');
+        attachTheme(themeBtn, updateIcon);
+      }
+
+      document.querySelectorAll('[data-search-trigger]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.dispatchEvent(new CustomEvent('open-portfolio-search'));
+        });
+      });
+
+      if (menuToggle && mobileDrawer) {
+        const closeMenu = () => {
+          mobileDrawer.hidden = true;
+          menuToggle.setAttribute('aria-expanded', 'false');
+        };
+        menuToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const opening = mobileDrawer.hidden;
+          mobileDrawer.hidden = !opening;
+          menuToggle.setAttribute('aria-expanded', String(opening));
+        });
+        mobileDrawer.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', closeMenu);
+        });
+        document.addEventListener('click', (e) => {
+          if (!mobileDrawer.hidden && !mobileDrawer.contains(e.target as Node)) closeMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !mobileDrawer.hidden) closeMenu();
+        });
+      }
+
+      if (nav) {
+        const onScroll = () => {
+          nav.classList.toggle('past-hero', window.scrollY > 120);
+        };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+      }
+    </script>
+  </body>
+</html>
