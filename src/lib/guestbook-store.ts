@@ -1,9 +1,9 @@
 import type { SketchEntry } from './drawboard-ink';
 
 const STORAGE_KEY = 'ddfrnnd-guestbook-v1';
+const ADMIN_KEY_STORAGE = 'ddfrnnd-drawboard-admin-key';
 
-// Seeded editorial doodles so the guestbook strip feels welcoming right away.
-// Later, swap loadSketches / addSketch / removeSketch to fetch('/api/drawings') + Cloudflare R2.
+// Seeded editorial doodles shown when the remote D1 database is not attached yet (e.g. plain local dev).
 const SEED_SKETCHES: SketchEntry[] = [
   {
     id: 'seed-wave',
@@ -60,7 +60,47 @@ const SEED_SKETCHES: SketchEntry[] = [
       [0, 0, 11, 800, 500, 800, 820],
     ],
   },
+  {
+    id: 'seed-spark',
+    artist: 'Dian',
+    createdAt: '2026-02-11',
+    paper: 0,
+    strokes: [
+      [15, 2, 44, 420, 500, 800, 500, 1180, 500],
+      [0, 1, 14, 800, 180, 830, 450, 1120, 500, 830, 550, 800, 820, 770, 550, 480, 500, 770, 450, 800, 180],
+      [6, 1, 22, 420, 300],
+      [13, 1, 22, 1180, 700],
+    ],
+  },
+  {
+    id: 'seed-smile',
+    artist: 'Bima',
+    createdAt: '2026-02-19',
+    paper: 1,
+    strokes: [
+      [8, 2, 58, 520, 500, 620, 280, 980, 280, 1080, 500, 980, 740, 620, 740, 520, 500],
+      [0, 1, 16, 670, 410],
+      [0, 1, 16, 930, 410],
+      [0, 0, 14, 630, 570, 730, 660, 870, 660, 970, 570],
+    ],
+  },
 ];
+
+export function getSavedAdminKey(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSavedAdminKey(key: string): void {
+  try {
+    if (key) sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+    else sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+  } catch {}
+}
 
 export function loadSketches(): SketchEntry[] {
   if (typeof window === 'undefined') return SEED_SKETCHES;
@@ -75,12 +115,13 @@ export function loadSketches(): SketchEntry[] {
   }
 }
 
-export function saveSketch(entry: Omit<SketchEntry, 'id' | 'createdAt' | 'mine'>): SketchEntry {
+function saveLocalSketch(entry: Omit<SketchEntry, 'id' | 'createdAt' | 'mine' | 'canDelete'>): SketchEntry {
   const created: SketchEntry = {
     ...entry,
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     createdAt: new Date().toISOString().slice(0, 10),
     mine: true,
+    canDelete: true,
   };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -91,7 +132,7 @@ export function saveSketch(entry: Omit<SketchEntry, 'id' | 'createdAt' | 'mine'>
   return created;
 }
 
-export function deleteSketch(id: string): SketchEntry[] {
+function deleteLocalSketch(id: string): SketchEntry[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const existing = raw ? (JSON.parse(raw) as SketchEntry[]) : [];
@@ -99,4 +140,82 @@ export function deleteSketch(id: string): SketchEntry[] {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {}
   return loadSketches();
+}
+
+export async function fetchSketches(adminKey = ''): Promise<{ entries: SketchEntry[]; isRemote: boolean; isAdmin: boolean }> {
+  try {
+    const res = await fetch('/api/drawings', {
+      credentials: 'same-origin',
+      headers: adminKey ? { 'X-Admin-Key': adminKey } : undefined,
+    });
+    if (!res.ok) throw new Error('API unavailable');
+    const data = (await res.json()) as SketchEntry[];
+    if (!Array.isArray(data)) throw new Error('Invalid payload');
+    return {
+      entries: data,
+      isRemote: true,
+      isAdmin: res.headers.get('X-Drawboard-Admin') === '1',
+    };
+  } catch {
+    return {
+      entries: loadSketches(),
+      isRemote: false,
+      isAdmin: false,
+    };
+  }
+}
+
+export async function postSketch(
+  entry: Omit<SketchEntry, 'id' | 'createdAt' | 'mine' | 'canDelete'>
+): Promise<{ entry: SketchEntry; isRemote: boolean }> {
+  const res = await fetch('/api/drawings', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(entry),
+  });
+
+  if (res.status === 503) {
+    // D1 not configured yet — fall back gracefully to local browser storage.
+    return { entry: saveLocalSketch(entry), isRemote: false };
+  }
+
+  if (!res.ok) {
+    let msg = 'Couldn’t post drawing. Try again.';
+    try {
+      const err = (await res.json()) as { error?: string };
+      if (err?.error) msg = err.error;
+    } catch {}
+    throw new Error(msg);
+  }
+
+  const created = (await res.json()) as SketchEntry;
+  return { entry: created, isRemote: true };
+}
+
+export async function removeSketch(id: string, isRemote: boolean, adminKey = ''): Promise<boolean> {
+  if (!isRemote || id.startsWith('local-')) {
+    deleteLocalSketch(id);
+    return true;
+  }
+
+  const res = await fetch(`/api/drawings?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: adminKey ? { 'X-Admin-Key': adminKey } : undefined,
+  });
+
+  return res.ok;
+}
+
+export async function verifyAdminKey(key: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/admin-check', {
+      method: 'POST',
+      headers: { 'X-Admin-Key': key },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

@@ -29,6 +29,7 @@ export interface SketchEntry {
   paper: 0 | 1 | 2;
   strokes: StrokeLine[];
   mine?: boolean;
+  canDelete?: boolean;
 }
 
 export function drawPaperBackground(ctx: CanvasRenderingContext2D, paper: number) {
