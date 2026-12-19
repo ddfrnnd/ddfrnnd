@@ -1,14 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ddfrnnd-portfolio",
+  "name": "portofolio",
+  "main": "./dist/_worker.js/index.js",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
-  "pages_build_output_dir": "./dist",
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "ddfrnnd-drawboard",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
-    }
-  ]
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  }
+  // Uncomment after creating your D1 database in Cloudflare dashboard:
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "ddfrnnd-drawboard",
+  //     "database_id": "YOUR_REAL_D1_DATABASE_ID"
+  //   }
+  // ]
 }
