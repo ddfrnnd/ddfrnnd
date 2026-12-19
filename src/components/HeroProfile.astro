@@ -2,41 +2,39 @@
 import { siteConfig } from '../data/site';
 ---
 
-<section class="profile inset relative py-4" aria-label="Profile">
-  <div class="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-    <div class="flex items-start gap-4 sm:gap-5">
-      <div class="avatar relative -mt-8 h-20 w-20 shrink-0 overflow-hidden border border-[var(--line)] bg-[#141414] shadow-sm sm:-mt-9 sm:h-[100px] sm:w-[100px]">
-        <img
-          src={siteConfig.avatar}
-          alt={siteConfig.name}
-          width="100"
-          height="100"
-          fetchpriority="high"
-          class="h-full w-full object-cover"
-        />
-      </div>
-
-      <div class="min-w-0 pt-0.5">
-        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h1 class="text-[24px] font-[550] leading-[30px] tracking-[-0.025em] text-[var(--type-name)] sm:text-[30px] sm:leading-[38px]">
-            {siteConfig.name}
-          </h1>
-          <span class="text-[12px] text-[var(--type-muted)]">{siteConfig.pronouns}</span>
-        </div>
-        <p class="mt-0.5 text-[15px] font-[450] leading-[22px] text-[var(--type-body)] sm:text-[16px]">
-          {siteConfig.role}
-        </p>
-        <p class="mt-1 flex items-center gap-1.5 text-[13.5px] text-[var(--type-muted)]">
-          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <span>{siteConfig.location}</span>
-        </p>
-      </div>
+<section class="profile inset relative pt-5 pb-4" aria-label="Profile">
+  <div class="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:gap-x-5">
+    <div class="avatar h-[76px] w-[76px] shrink-0 overflow-hidden border border-[var(--line)] bg-[#141414] sm:h-[96px] sm:w-[96px]">
+      <img
+        src={siteConfig.avatar}
+        alt={siteConfig.name}
+        width="96"
+        height="96"
+        fetchpriority="high"
+        class="h-full w-full object-cover"
+      />
     </div>
 
-    <div class="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-end sm:gap-2">
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <h1 class="text-[23px] font-[550] leading-[30px] tracking-[-0.025em] text-[var(--type-name)] sm:text-[28px] sm:leading-[34px]">
+          {siteConfig.name}
+        </h1>
+        <span class="text-[12px] text-[var(--type-muted)]">{siteConfig.pronouns}</span>
+      </div>
+      <p class="mt-0.5 text-[14.5px] font-[450] leading-[21px] text-[var(--type-body)] sm:text-[15.5px]">
+        {siteConfig.role}
+      </p>
+      <p class="mt-1 flex items-center gap-1.5 text-[13.5px] leading-[18px] text-[var(--type-muted)]">
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        <span>{siteConfig.location}</span>
+      </p>
+    </div>
+
+    <div class="col-span-2 flex items-center justify-between gap-4 sm:col-span-1 sm:flex-col sm:items-end sm:justify-center sm:gap-2">
       <span class="availability inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--type-body)]">
         <span class="h-1.5 w-1.5 rounded-full bg-[#528662] dark:bg-[#84bd93]" aria-hidden="true"></span>
         {siteConfig.availability}
@@ -53,9 +51,9 @@ import { siteConfig } from '../data/site';
   </div>
 </section>
 
-<section class="about inset pt-4 sm:pt-5" id="about">
+<section class="about inset pt-3 sm:pt-4" id="about">
   <h2 class="sr-only">About</h2>
-  <div class="max-w-[660px] space-y-2 text-[15.5px] leading-[1.64] tracking-[-0.008em] text-[var(--type-body)] sm:text-[17.5px]">
+  <div class="max-w-[620px] space-y-1.5 text-[15.5px] leading-[1.65] tracking-[-0.008em] text-[var(--type-body)] sm:text-[17px]">
     {siteConfig.about.map((paragraph) => <p>{paragraph}</p>)}
   </div>
 </section>
@@ -65,7 +63,7 @@ import { siteConfig } from '../data/site';
 
   <button
     type="button"
-    class="hire-button"
+    class="hire-button h-10"
     popovertarget="hire-me"
     aria-haspopup="dialog"
     data-hire-trigger
@@ -156,7 +154,6 @@ import { siteConfig } from '../data/site';
 </section>
 
 <script>
-  // Realtime decimal age counter (active when birthDate is set in src/data/site.ts)
   const ageEl = document.querySelector<HTMLElement>('.profile-age');
   if (ageEl?.dataset.birth) {
     const valueEl = ageEl.querySelector<HTMLElement>('[data-age-value]');
@@ -189,7 +186,6 @@ import { siteConfig } from '../data/site';
     start();
   }
 
-  // Anchored Hire Me Popover positioning & email copy
   const hirePopover = document.querySelector<HTMLElement>('[data-hire-popover]');
   const hireTrigger = document.querySelector<HTMLButtonElement>('[data-hire-trigger]');
   const copyBtn = document.querySelector<HTMLButtonElement>('[data-copy-email]');

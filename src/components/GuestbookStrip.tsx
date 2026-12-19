@@ -57,9 +57,9 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
   };
 
   return (
-    <section id="guestbook" className={mode === 'strip' ? 'inset pt-[var(--section-gap)] pb-14' : 'inset pb-14'}>
+    <section id="guestbook" className={mode === 'strip' ? 'inset pt-10 pb-14' : 'inset pb-14'}>
       {mode === 'strip' && (
-        <div className="mb-6 flex items-center gap-4 border-t border-[var(--line)] pt-5 text-[15px] text-[var(--type-muted)]">
+        <div className="mb-5 flex items-center gap-4 border-t border-[var(--line)] pt-5 text-[14.5px] text-[var(--type-muted)]">
           <h2 className="mr-auto font-normal text-[var(--type-muted)]">Guestbook</h2>
           <a
             href="/drawboard"
@@ -80,7 +80,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
         <div className="guest-strip">
           <div className="sketches flex w-max gap-3">
             {sketches.map((entry) => (
-              <figure key={entry.id} className="m-0 w-[184px] sm:w-[200px]">
+              <figure key={entry.id} className="m-0 w-[176px] sm:w-[191px]">
                 <button
                   type="button"
                   onClick={() => setSelected(entry)}
