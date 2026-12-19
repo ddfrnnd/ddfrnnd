@@ -91,5 +91,5 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     </p>
   </section>
 
-  <GuestbookStrip client:visible mode="strip" />
+  <GuestbookStrip client:load mode="strip" />
 </BaseLayout>
