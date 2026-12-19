@@ -33,7 +33,8 @@ export const siteConfig = {
   birthDate: "2005-03-22",
   email: 'dedefernanda92@gmail.com',
   url: 'https://ddfrnnd.cv',
-  description: 'Dede Fernanda, Design Engineer in Indonesia. Open to work.',
+  description:
+    'Dede Fernanda (ddfrnnd) — Design Engineer in Indonesia crafting clean UI/UX, web and mobile apps, and thoughtful motion.',
   about: [
     'Hey, I’m Nanda.',
     'I design apps and websites, and lately I’ve been building them myself too.',

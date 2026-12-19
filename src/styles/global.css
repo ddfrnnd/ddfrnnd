@@ -356,8 +356,8 @@ body::after {
   width: 24px;
   height: 24px;
   background: currentColor;
-  mask: url("/favicon.svg") center / contain no-repeat;
-  -webkit-mask: url("/favicon.svg") center / contain no-repeat;
+  mask: url("/brand-mark.svg") center / contain no-repeat;
+  -webkit-mask: url("/brand-mark.svg") center / contain no-repeat;
   transition: transform 380ms var(--ease);
 }
 
