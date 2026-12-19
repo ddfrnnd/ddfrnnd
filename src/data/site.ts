@@ -26,7 +26,7 @@ export const siteConfig = {
   role: 'Design Engineer',
   location: 'Tegal, Indonesia',
   availability: 'Open to work',
-  avatar: '/images/profile-square.jpg',
+  avatar: '/images/profile-square.webp',
   // Drop a PDF at public/resume.pdf and change this to '/resume.pdf' anytime, or keep '/resume' for the built-in printable CV page.
   resumeUrl: '/resume',
   // Set to your birthday ("YYYY-MM-DD") to show the live age counter, or null to hide it.
@@ -78,7 +78,7 @@ export const siteConfig = {
       company: 'Can Creative',
       role: 'UI/UX Designer Intern • Semarang, Central Java',
       period: 'Jul – Nov 2026',
-      logo: '/images/logos/can-creative.png',
+      logo: '/images/logos/can-creative.webp',
       accent: '#ffffff',
     },
     {
@@ -94,14 +94,14 @@ export const siteConfig = {
       company: 'Harkat Negeri University',
       role: 'Informatics Engineering',
       period: 'Undergraduate',
-      logo: '/images/logos/logo-harkat.jpg',
+      logo: '/images/logos/logo-harkat.webp',
       accent: '#7a1f2b',
     },
     {
       company: 'SMA N 02 Brebes',
       role: 'Natural Sciences',
       period: 'High School',
-      logo: '/images/logos/logo-smanda.jpg',
+      logo: '/images/logos/logo-smanda.webp',
     },
   ] as ExperienceItem[],
 };

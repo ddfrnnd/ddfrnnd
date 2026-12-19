@@ -26,6 +26,8 @@ const { title, visual, accent, coverImage, coverVideo } = Astro.props;
   <img
     src={coverImage}
     alt={title}
+    width="1200"
+    height="675"
     loading="lazy"
     decoding="async"
     class="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease)] group-hover:scale-[1.025]"

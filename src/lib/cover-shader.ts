@@ -188,7 +188,7 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
   function resize() {
     const box = surface!.getBoundingClientRect();
     if (box.width < 2 || box.height < 2) return;
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.5;
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (phone.matches ? 0.42 : 0.5);
     const w = Math.max(40, Math.round(box.width * scale));
     const h = Math.max(24, Math.round(box.height * scale));
     if (canvas.width === w && canvas.height === h && paint) return;
@@ -217,8 +217,14 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
       previous = null;
       return;
     }
+    const minFrameMs = phone.matches ? 33 : 0;
     if (previous !== null) {
-      const dt = Math.min(0.05, (now - previous) / 1000);
+      const gap = now - previous;
+      if (minFrameMs > 0 && gap < minFrameMs) {
+        if (!reduced.matches) frame = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.05, gap / 1000);
       if (!reduced.matches) {
         elapsed += dt;
         const ease = 1 - Math.exp(-dt * 6);

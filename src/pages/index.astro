@@ -115,5 +115,5 @@ const latestPosts = (await getPublishedPosts()).slice(0, 3);
     </p>
   </section>
 
-  <GuestbookStrip client:load mode="strip" />
+  <GuestbookStrip client:visible={{ rootMargin: '400px' }} mode="strip" />
 </BaseLayout>

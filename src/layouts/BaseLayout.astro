@@ -86,7 +86,9 @@ const searchEntries = [
     </script>
     <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-mono-variable.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/pixelify-sans-variable.woff2" as="font" type="font/woff2" crossorigin />
+    {Astro.url.pathname === '/' && (
+      <link rel="preload" as="image" href={siteConfig.avatar} fetchpriority="high" />
+    )}
   </head>
   <body id="top">
     <div class="side-glass" aria-hidden="true"></div>
