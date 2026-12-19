@@ -8,7 +8,14 @@ export interface ExperienceItem {
   company: string;
   role: string;
   period: string;
-  badge: string;
+  badge?: string;
+  /** Render the Craft Spark personal brand mark inside the tile. */
+  useBrandMark?: boolean;
+  /** Optional logo image in /public/images/logos/ (e.g. "/images/logos/can-creative.png"). */
+  logo?: string;
+  /** 'contain' (default, keeps full logo uncropped with padding) or 'cover' (full-bleed square). */
+  logoFit?: 'contain' | 'cover';
+  /** Tile background color (defaults to '#ffffff' when logo is set, '#141414' for text badge). */
   accent?: string;
 }
 
@@ -16,19 +23,19 @@ export const siteConfig = {
   brand: 'ddfrnnd',
   name: 'Dede Fernanda',
   pronouns: 'he/him',
-  role: 'Designer & Builder',
-  location: 'Brebes, Indonesia',
+  role: 'Design Engineer',
+  location: 'Tegal, Indonesia',
   availability: 'Open to work',
   avatar: '/images/profile-square.jpg',
   // Drop a PDF at public/resume.pdf and change this to '/resume.pdf' anytime, or keep '/resume' for the built-in printable CV page.
   resumeUrl: '/resume',
   // Set to your birthday ("YYYY-MM-DD") to show the live age counter, or null to hide it.
-  birthDate: null as string | null,
-  email: 'ddfrnnda@gmail.com',
+  birthDate: "2005-03-22",
+  email: 'dedefernanda92@gmail.com',
   url: 'https://ddfrnnd.cv',
-  description: 'Dede Fernanda, Designer & Builder in Brebes, Indonesia. Open to work.',
+  description: 'Dede Fernanda, Design Engineer in Indonesia. Open to work.',
   about: [
-    'Hey, I’m Dede.',
+    'Hey, I’m Nanda.',
     'I design apps and websites, and lately I’ve been building them myself too.',
     'Still figuring things out, shipping as I go.',
     'I care about clean interfaces, thoughtful motion, and how software feels to use.',
@@ -67,26 +74,26 @@ export const siteConfig = {
   ],
   experience: [
     {
-      company: 'Independent',
-      role: 'Designer & developer • Remote',
-      period: '2025 – Present',
-      badge: 'DF',
-      accent: '#141414',
+      company: 'Can Creative',
+      role: 'UI/UX Designer Intern • Semarang, Central Java',
+      period: 'Jul – Nov 2026',
+      logo: '/images/logos/can-creative.png',
+      accent: '#ffffff',
     },
     {
       company: 'Freelance',
       role: 'UI/UX & mobile design • Remote',
       period: '2023 – Present',
-      badge: 'UX',
-      accent: '#283655',
+      useBrandMark: true,
+      accent: '#141414',
     },
-  ] satisfies ExperienceItem[],
+  ] as ExperienceItem[],
   education: [
     {
       company: 'Harkat Negeri University',
-      role: 'Informatics Engineering • Brebes',
+      role: 'Informatics Engineering • Tegal, Central Java',
       period: 'Undergraduate',
-      badge: 'HN',
+      logo: '/images/logos/logo-harkat.jpg',
       accent: '#7a1f2b',
     },
     {
@@ -96,5 +103,5 @@ export const siteConfig = {
       badge: 'S2',
       accent: '#334155',
     },
-  ] satisfies ExperienceItem[],
+  ] as ExperienceItem[],
 };
