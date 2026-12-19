@@ -5,6 +5,4 @@
   </picture>
 </a>
 
-**shipped lately:** [my portfolio](https://ddfrnnd.cv) and [Preddiee](https://github.com/ddfrnnd/Preddiee)
-
 **say hi** on [instagram](https://instagram.com/ddfrnnd_) or [my site](https://ddfrnnd.cv)
