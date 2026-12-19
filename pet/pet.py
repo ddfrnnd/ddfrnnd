@@ -7,6 +7,7 @@ Pure stdlib. Animation is CSS inside the SVG, so it plays when GitHub
 renders the README image. No JavaScript, no external assets.
 """
 import random
+from xml.sax.saxutils import escape
 from pathlib import Path
 
 # ---------------------------------------------------------------- cat art
@@ -252,7 +253,7 @@ def render(theme_name):
     t = THEMES[theme_name]
     msgs = "\n        ".join(
         f'<text class="msg m{i}" x="462" y="112" font-size="21" '
-        f'font-weight="700" fill="{t["text"]}">{m}</text>'
+        f'font-weight="700" fill="{t["text"]}">{escape(m)}</text>'
         for i, m in enumerate(MESSAGES)
     )
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="830" height="260" viewBox="0 0 830 260" role="img" aria-label="a tiny pixel cat that eats my commits. it pops up from the contribution graph, says hi, i'm nanda, then puts on its glasses: i design apps and websites, now learning to build them too">

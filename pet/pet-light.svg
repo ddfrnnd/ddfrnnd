@@ -188,7 +188,7 @@
     <path d="M436 104 L410 116 L438 124 Z" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
     <rect x="434" y="100" width="8" height="28" fill="#f6f8fa"/>
         <text class="msg m0" x="462" y="112" font-size="21" font-weight="700" fill="#1f2328">hi, i'm nanda</text>
-        <text class="msg m1" x="462" y="112" font-size="21" font-weight="700" fill="#1f2328">i design apps & websites</text>
+        <text class="msg m1" x="462" y="112" font-size="21" font-weight="700" fill="#1f2328">i design apps &amp; websites</text>
         <text class="msg m2" x="462" y="112" font-size="21" font-weight="700" fill="#1f2328">now learning to build them too</text>
   </g>
   <rect x="0" y="206" width="830" height="54" fill="#ffffff"/>
