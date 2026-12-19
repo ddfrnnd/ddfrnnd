@@ -7,13 +7,12 @@
   "assets": {
     "binding": "ASSETS",
     "directory": "./dist"
-  }
-  // Uncomment after creating your D1 database in Cloudflare dashboard:
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "ddfrnnd-drawboard",
-  //     "database_id": "YOUR_REAL_D1_DATABASE_ID"
-  //   }
-  // ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ddfrnnd-drawboard",
+      "database_id": "42235bb8-945f-42cf-8fa4-9117aeac41f7"
+    }
+  ]
 }
