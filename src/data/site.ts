@@ -28,7 +28,7 @@ export const siteConfig = {
   availability: 'Open to work',
   avatar: '/images/profile-square.webp',
   // Drop a PDF at public/resume.pdf and change this to '/resume.pdf' anytime, or keep '/resume' for the built-in printable CV page.
-  resumeUrl: '/resume',
+  resumeUrl: '/resume.pdf',
   // Set to your birthday ("YYYY-MM-DD") to show the live age counter, or null to hide it.
   birthDate: "2005-03-22",
   email: 'dedefernanda92@gmail.com',
