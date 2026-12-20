@@ -3,6 +3,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCardVisual from '../../components/ProjectCardVisual.astro';
 import { siteConfig } from '../../data/site';
+import { buildProjectSchema } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -24,11 +25,16 @@ interface Props {
 
 const { project, prev, next } = Astro.props;
 const { Content } = await project.render();
+const jsonLd = buildProjectSchema(project);
 ---
 
 <BaseLayout
   title={`${project.data.title} — ${siteConfig.name}`}
   description={project.data.summary}
+  ogType="article"
+  ogImage={project.data.coverImage}
+  ogImageAlt={`${project.data.title} — ${project.data.category} case study by ${siteConfig.name}`}
+  jsonLd={jsonLd}
   minimalFooter={true}
 >
   <article>

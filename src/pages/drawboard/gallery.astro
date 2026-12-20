@@ -2,9 +2,19 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import GuestbookStrip from '../../components/GuestbookStrip';
 import { siteConfig } from '../../data/site';
+import { buildBreadcrumbSchema, buildGraph } from '../../lib/seo';
+
+const description = `Visitor sketches and drawings left on ${siteConfig.name}'s (${siteConfig.brand}) interactive Drawboard guestbook.`;
+const jsonLd = buildGraph([
+  buildBreadcrumbSchema([
+    { name: 'Home', href: '/' },
+    { name: 'Drawboard', href: '/drawboard' },
+    { name: 'Sketch gallery', href: '/drawboard/gallery' },
+  ]),
+]);
 ---
 
-<BaseLayout title={`Sketch gallery · ${siteConfig.name}`} minimalFooter={true}>
+<BaseLayout title={`Sketch gallery · ${siteConfig.name}`} description={description} jsonLd={jsonLd} minimalFooter={true}>
   <div class="inset pt-9 pb-7">
     <div class="flex items-center justify-between gap-4">
       <a href="/#guestbook" class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4">

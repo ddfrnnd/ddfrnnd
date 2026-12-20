@@ -2,11 +2,14 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../data/site';
+import { buildResumeSchema } from '../lib/seo';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const description = `Resume and curriculum vitae of ${siteConfig.name} (${siteConfig.brand}), ${siteConfig.role} based in ${siteConfig.location}.`;
+const jsonLd = buildResumeSchema();
 ---
 
-<BaseLayout title={`Resume — ${siteConfig.name}`} minimalFooter={true}>
+<BaseLayout title={`Resume — ${siteConfig.name}`} description={description} jsonLd={jsonLd} minimalFooter={true}>
   <article class="inset pt-9 pb-16">
     <div class="no-print mb-8 flex items-center justify-between gap-4">
       <a
@@ -67,33 +70,21 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
         Experience
       </h2>
       <div class="mt-3 grid gap-5">
-        <div>
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 class="text-[16px] font-semibold text-[var(--type-foreground)]">
-              Independent — Designer &amp; Developer
-            </h3>
-            <span class="font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
-              2025 – Present
-            </span>
+        {siteConfig.experience.map((item) => (
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 class="text-[16px] font-semibold text-[var(--type-foreground)]">
+                {item.company}
+              </h3>
+              <span class="font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
+                {item.period}
+              </span>
+            </div>
+            <p class="mt-1 text-[14.5px] leading-[1.6] text-[var(--type-body)]">
+              {item.role}
+            </p>
           </div>
-          <p class="mt-1 text-[14.5px] leading-[1.6] text-[var(--type-body)]">
-            Partnering with founders and small teams to design and build web platforms, mobile interfaces, and cohesive design systems.
-          </p>
-        </div>
-
-        <div>
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 class="text-[16px] font-semibold text-[var(--type-foreground)]">
-              Freelance — UI/UX &amp; Mobile Designer
-            </h3>
-            <span class="font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
-              2023 – Present
-            </span>
-          </div>
-          <p class="mt-1 text-[14.5px] leading-[1.6] text-[var(--type-body)]">
-            Led end-to-end UX flows, Figma prototypes, and cross-platform UI builds across HRIS, healthcare, edtech, e-commerce, and campus collaboration products.
-          </p>
-        </div>
+        ))}
       </div>
     </section>
 

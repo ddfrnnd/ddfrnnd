@@ -3,12 +3,25 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectsSection from '../../components/ProjectsSection.astro';
 import { siteConfig } from '../../data/site';
+import { buildCollectionSchema } from '../../lib/seo';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 const categories = ['All', ...Array.from(new Set(projects.map((p) => p.data.category)))];
+const description = `Selected UI/UX design, web development, mobile app, and 2D game case studies by ${siteConfig.name} (${siteConfig.brand}).`;
+const jsonLd = buildCollectionSchema({
+  path: '/projects',
+  name: `Projects — ${siteConfig.name}`,
+  description,
+  breadcrumbName: 'Projects',
+  items: projects.map((p) => ({
+    name: p.data.title,
+    href: `/projects/${p.slug}`,
+    description: p.data.summary,
+  })),
+});
 ---
 
-<BaseLayout title={`Projects — ${siteConfig.name}`} minimalFooter={true}>
+<BaseLayout title={`Projects — ${siteConfig.name}`} description={description} jsonLd={jsonLd} minimalFooter={true}>
   <div class="inset pt-9 pb-5">
     <a href="/" class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
       ← Back home
