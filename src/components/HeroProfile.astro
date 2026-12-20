@@ -15,7 +15,7 @@ import { siteConfig } from '../data/site';
   <div class="profile-details">
     <div class="profile-name">
       <h1>{siteConfig.name}</h1>
-      <span>{siteConfig.pronouns}</span>
+      <span data-nosnippet>{siteConfig.pronouns}</span>
     </div>
     <p class="profile-role">{siteConfig.role}</p>
     <p class="location">
@@ -28,7 +28,7 @@ import { siteConfig } from '../data/site';
     <div class="profile-meta">
       <span class="availability">{siteConfig.availability}</span>
       {siteConfig.birthDate && (
-        <span class="profile-age" data-birth={siteConfig.birthDate}>
+        <span class="profile-age" data-nosnippet data-birth={siteConfig.birthDate}>
           <span data-age-value>00.000000000</span> yrs
         </span>
       )}
@@ -37,11 +37,11 @@ import { siteConfig } from '../data/site';
 </section>
 
 <section class="about inset" id="about">
-  <h2 class="sr-only">About</h2>
+  <h2 class="sr-only" data-nosnippet>About</h2>
   {siteConfig.about.map((line) => <p>{line}</p>)}
 </section>
 
-<section class="connect inset" id="contact">
+<section class="connect inset" id="contact" data-nosnippet>
   <h2 class="sr-only">Contact</h2>
 
   <button
