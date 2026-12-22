@@ -26,6 +26,16 @@ There are also workflow skills: `build-design` builds UI from a Figma file or im
 
 His argument is the one I agree with most: agents do not have taste, but taste can be written down. These skills are basically a list of the small mistakes agents make, and how to fix each one.
 
+## Quick comparison
+
+| Skill collection | Author | Size | Best used for |
+| --- | --- | --- | --- |
+| `userinterface-wiki` | Raphael Salaja | 1 skill (152 rules, 12 categories) | Broad UI/UX rulebook and pre-ship design checklist |
+| `jakubkrehel/skills` | Jakub Krehel | 17 discipline & workflow skills | Exact values for typography, color, layout, accessibility, and screen audits |
+| `emilkowalski/skills` | Emil Kowalski | 22 motion & craft skills | Animation timing, gestures, choreography, and capturing taste in `DESIGN.md` |
+
 ## How they fit together
 
 The three overlap on motion, but from different angles. The wiki sets the limits, Jakub's skills give the exact values, and Emil's explain why. Between them, an agent stops guessing and starts making decisions I would actually make — which is the whole point of using skills instead of longer prompts.
+
+If you only want to start with one, install `userinterface-wiki` first for broad guardrails, add `jakubkrehel/skills` when you need exact visual tokens and screen audits, and layer in `emilkowalski/skills` once motion and micro-interactions matter.
