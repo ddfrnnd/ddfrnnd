@@ -65,7 +65,17 @@ export function buildPersonSchema() {
       addressCountry: 'ID',
     },
     sameAs,
+    knowsLanguage: ['Indonesian', 'English'],
     knowsAbout: Array.from(new Set([...siteConfig.disciplines, ...siteConfig.stack])),
+    hasOccupation: {
+      '@type': 'Occupation',
+      name: siteConfig.role,
+      skills: siteConfig.disciplines.join(', '),
+      occupationLocation: {
+        '@type': 'Country',
+        name: 'Indonesia',
+      },
+    },
     worksFor: siteConfig.experience
       .filter((item) => item.company.toLowerCase() !== 'freelance')
       .map((item) => ({
@@ -111,7 +121,30 @@ export function buildGraph(extraNodes: Record<string, unknown>[] = []) {
   };
 }
 
-export function buildHomeSchema() {
+export function buildHomeSchema(
+  projects: CollectionEntry<'projects'>[] = [],
+  posts: BlogPost[] = [],
+) {
+  const hasPart: Record<string, unknown>[] = [
+    ...projects.map((p) => ({
+      '@type': 'CreativeWork',
+      '@id': `${absoluteUrl(`/projects/${p.slug}`)}#work`,
+      name: p.data.title,
+      description: p.data.summary,
+      url: absoluteUrl(`/projects/${p.slug}`),
+      author: { '@id': PERSON_ID },
+    })),
+    ...posts.map((post) => ({
+      '@type': 'BlogPosting',
+      '@id': `${absoluteUrl(`/blog/${post.slug}`)}#article`,
+      headline: post.data.title,
+      description: post.data.summary,
+      datePublished: post.data.date.toISOString(),
+      url: absoluteUrl(`/blog/${post.slug}`),
+      author: { '@id': PERSON_ID },
+    })),
+  ];
+
   return buildGraph([
     {
       '@type': 'ProfilePage',
@@ -121,9 +154,53 @@ export function buildHomeSchema() {
       description: siteConfig.description,
       isPartOf: { '@id': WEBSITE_ID },
       mainEntity: { '@id': PERSON_ID },
+      ...(hasPart.length > 0 ? { hasPart } : {}),
       inLanguage: 'en',
     },
   ]);
+}
+
+export interface FaqEntry {
+  question: string;
+  answer: string;
+}
+
+export function buildProfileFaq(
+  projects: CollectionEntry<'projects'>[],
+  posts: BlogPost[],
+): FaqEntry[] {
+  const projectSummary = projects
+    .map((p) => `${p.data.title} (${p.data.category}, ${p.data.year})`)
+    .join(', ');
+
+  const latestPost = posts[0];
+
+  return [
+    {
+      question: `Who is ${siteConfig.name} (${siteConfig.brand})?`,
+      answer: `${siteConfig.name} — also known as ${siteConfig.brand} or Nanda — is a ${siteConfig.role} based in ${siteConfig.location} studying Informatics Engineering at Harkat Negeri University. He designs and builds web applications, mobile apps, and design systems.`,
+    },
+    {
+      question: `What does ${siteConfig.name} specialize in?`,
+      answer: `His core disciplines are ${siteConfig.disciplines.join(', ')}. His primary tools and stack include ${siteConfig.stack.join(', ')}.`,
+    },
+    {
+      question: `What projects has ${siteConfig.name} built?`,
+      answer: `Selected works include ${projectSummary}. Full case studies are available at ${absoluteUrl('/projects')}.`,
+    },
+    ...(latestPost
+      ? [
+          {
+            question: `What does ${siteConfig.name} write about?`,
+            answer: `He writes about design engineering, UI/UX craft, and AI-assisted design workflows at ${absoluteUrl('/blog')} — including "${latestPost.data.title}" (${absoluteUrl(`/blog/${latestPost.slug}`)}).`,
+          },
+        ]
+      : []),
+    {
+      question: `Is ${siteConfig.name} available for work, and how can you contact him?`,
+      answer: `Status: ${siteConfig.availability} for design engineering roles, product design, and freelance web or mobile projects. Contact him via email at ${siteConfig.email}, view his resume at ${absoluteUrl(siteConfig.resumeUrl)}, or connect via LinkedIn (https://www.linkedin.com/in/ddfrnnd) and GitHub (https://github.com/ddfrnnd).`,
+    },
+  ];
 }
 
 export function buildResumeSchema() {
