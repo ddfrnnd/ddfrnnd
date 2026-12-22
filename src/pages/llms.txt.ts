@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../data/site';
 import { getPublishedPosts } from '../lib/blog';
-import { absoluteUrl } from '../lib/seo';
+import { absoluteUrl, buildProfileFaq } from '../lib/seo';
 
 export const GET: APIRoute = async () => {
   const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -29,6 +29,13 @@ export const GET: APIRoute = async () => {
   const educationLines = siteConfig.education.map(
     (edu) => `- ${edu.company} — ${edu.role} (${edu.period})`,
   );
+
+  const faqLines = buildProfileFaq(projects, posts).flatMap((item) => [
+    `### ${item.question}`,
+    '',
+    item.answer,
+    '',
+  ]);
 
   const lines = [
     `# ${siteConfig.name} (${siteConfig.brand})`,
@@ -73,6 +80,9 @@ export const GET: APIRoute = async () => {
     '',
     ...socialLines,
     '',
+    '## Frequently Asked Questions',
+    '',
+    ...faqLines,
     '## Full Context',
     '',
     `- [llms-full.txt](${absoluteUrl('/llms-full.txt')}): Complete markdown content of all project case studies and published blog posts`,

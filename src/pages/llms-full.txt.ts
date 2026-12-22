@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../data/site';
 import { getPublishedPosts } from '../lib/blog';
-import { absoluteUrl } from '../lib/seo';
+import { absoluteUrl, buildProfileFaq } from '../lib/seo';
 
 export const GET: APIRoute = async () => {
   const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -46,6 +46,9 @@ export const GET: APIRoute = async () => {
       .filter((s) => s.href.startsWith('http'))
       .map((s) => `- ${s.label}: ${s.href}`),
     '',
+    '### Frequently Asked Questions',
+    '',
+    ...buildProfileFaq(projects, posts).flatMap((item) => [`**${item.question}**`, item.answer, '']),
     '---',
     '',
     '## Project Case Studies',
