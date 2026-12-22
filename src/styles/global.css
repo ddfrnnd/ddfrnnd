@@ -1780,6 +1780,41 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   border: 1px solid var(--line);
 }
 
+.essay table {
+  margin-top: 22px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.55;
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.essay thead th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--type-foreground);
+  background: var(--gutter);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+
+.essay tbody td {
+  vertical-align: top;
+  color: var(--type-body);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+}
+
+.essay tbody td:first-child {
+  font-weight: 550;
+  color: var(--type-foreground);
+  white-space: nowrap;
+}
+
 @media (max-width: 639px) {
   .essay {
     margin-block: 40px;
