@@ -222,6 +222,9 @@ const searchEntries = [
 
     <script>
       import { attachTheme } from '../lib/theme';
+      import { attachMicroInteractions } from '../lib/micro-interactions';
+
+      attachMicroInteractions();
 
       const nav = document.querySelector<HTMLElement>('[data-site-nav]');
       const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
