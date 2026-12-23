@@ -58,6 +58,10 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --reveal-ease: cubic-bezier(0.19, 1, 0.22, 1);
   --demo-ease: cubic-bezier(0.22, 0.72, 0.23, 1);
+  --spring-press: cubic-bezier(0.2, 0, 0, 1);
+  --spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring-pop: cubic-bezier(0.18, 0.89, 0.32, 1.12);
   --padding: 24px;
   --heading-top: 32px;
   --heading-bottom: 20px;
@@ -153,6 +157,14 @@
     text-decoration: none;
   }
 
+  a,
+  button,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   button,
   input,
   textarea {
@@ -162,6 +174,13 @@
 
   button {
     cursor: pointer;
+    transition: scale 170ms var(--spring-snappy);
+  }
+
+  button:not(:disabled):active {
+    scale: 0.96;
+    transition-duration: 75ms;
+    transition-timing-function: var(--spring-press);
   }
 
   :is(button, a, input, textarea, [tabindex]):focus-visible {
@@ -348,6 +367,13 @@ body::after {
 .brand {
   gap: 10px;
   font: 500 16px / 1.5 var(--sans);
+  transition: scale 160ms var(--spring-snappy), opacity 160ms ease;
+}
+
+.brand:active {
+  scale: 0.965;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
 }
 
 .brand-mark {
@@ -358,11 +384,16 @@ body::after {
   background: currentColor;
   mask: url("/brand-mark.svg") center / contain no-repeat;
   -webkit-mask: url("/brand-mark.svg") center / contain no-repeat;
-  transition: transform 380ms var(--ease);
+  transition: transform 380ms var(--spring-pop);
 }
 
 .brand:is(:hover, :focus-visible) .brand-mark {
   transform: rotate(45deg) scale(1.06);
+}
+
+.brand:active .brand-mark {
+  transform: rotate(60deg) scale(0.94);
+  transition-duration: 90ms;
 }
 
 .nav-end {
@@ -376,6 +407,18 @@ body::after {
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
+}
+
+.nav-links a {
+  display: inline-block;
+  transition: scale 160ms var(--spring-snappy), opacity 160ms ease;
+}
+
+.nav-links a:active {
+  scale: 0.95;
+  opacity: 0.72;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
 }
 
 .nav-links a:hover,
@@ -395,7 +438,10 @@ body::after {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: rgba(var(--glass-rgb), 0.52);
-  transition: background-color 180ms ease;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    scale 180ms var(--spring-snappy);
   font-size: 12px;
   line-height: 16px;
   color: var(--type-muted);
@@ -403,6 +449,12 @@ body::after {
 
 .search-trigger:is(:hover, :focus-visible) {
   background: rgba(var(--glass-rgb), 0.86);
+}
+
+.search-trigger:active {
+  scale: 0.965;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
 }
 
 .search-trigger kbd {
@@ -435,11 +487,32 @@ body::after {
   padding: 0;
   background: none;
   border-radius: 50%;
-  transition: background-color 180ms ease;
+  transition:
+    background-color 180ms ease,
+    scale 180ms var(--spring-snappy);
 }
 
 .icon-button:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.icon-button:active {
+  scale: 0.9;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
+}
+
+.icon-button svg {
+  transition: transform 240ms var(--spring-pop);
+}
+
+.theme-toggle:is(:hover, :focus-visible) svg {
+  transform: rotate(-14deg) scale(1.06);
+}
+
+.theme-toggle:active svg {
+  transform: rotate(16deg) scale(0.92);
+  transition-duration: 85ms;
 }
 
 .theme-pill {
@@ -535,14 +608,14 @@ body::after {
     visibility: hidden;
     pointer-events: none;
     opacity: 0;
-    scale: 0.95;
-    translate: 0 -8px;
+    scale: 0.94;
+    translate: 0 -6px;
     transform-origin: top right;
     transition:
-      opacity 150ms,
-      scale 150ms,
-      visibility 0s 150ms,
-      translate 0s 150ms;
+      opacity 170ms var(--spring-sheet),
+      scale 170ms var(--spring-sheet),
+      translate 170ms var(--spring-sheet),
+      visibility 0s 170ms;
   }
   [data-theme="dark"] .nav .nav-links {
     background: color-mix(in srgb, var(--paper), var(--ink) 4%);
@@ -552,11 +625,12 @@ body::after {
     pointer-events: auto;
     opacity: 1;
     scale: 1;
-    translate: none;
+    translate: 0 0;
     transition:
-      opacity 150ms,
-      scale 150ms,
-      translate 150ms;
+      opacity 230ms var(--spring-sheet),
+      scale 230ms var(--spring-sheet),
+      translate 230ms var(--spring-sheet),
+      visibility 0s;
   }
   .nav-links > a {
     display: flex;
@@ -565,10 +639,18 @@ body::after {
     padding: 6px 10px;
     border-radius: 6px;
     font-weight: 400;
+    transition:
+      background-color 160ms ease,
+      scale 160ms var(--spring-snappy);
   }
   .nav-links > a:hover {
     text-decoration: none;
     background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+  .nav-links > a:active {
+    scale: 0.975;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    transition-duration: 75ms;
   }
 }
 
@@ -873,6 +955,23 @@ body::after {
   color: var(--ink);
   background: var(--paper);
   overflow: hidden;
+  transition:
+    color 200ms var(--spring-snappy),
+    scale 180ms var(--spring-snappy);
+}
+
+.hire-button:active {
+  scale: 0.955;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
+}
+
+.hire-button svg {
+  transition: transform 220ms var(--spring-pop);
+}
+
+.hire-button:is(:hover, :focus-visible) svg {
+  transform: translate(1.5px, -1.5px);
 }
 
 .hire-button::before,
@@ -942,11 +1041,20 @@ body::after {
   color: var(--type-foreground);
   font-size: 14px;
   font-weight: 500;
-  transition: background-color 200ms var(--ease);
+  transition:
+    background-color 180ms var(--spring-snappy),
+    scale 180ms var(--spring-snappy);
 }
 
 #contact .connect-link:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+#contact .connect-link:active {
+  scale: 0.91;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
 }
 
 #contact .resume-link {
@@ -955,6 +1063,10 @@ body::after {
   gap: 5px;
   font-size: 13px;
   margin-left: 8px;
+}
+
+#contact .resume-link:active {
+  scale: 0.96;
 }
 
 @media (min-width: 900px) {
@@ -985,7 +1097,7 @@ body::after {
   }
 }
 
-/* Anchored Hire Me Popover */
+/* Anchored Hire Me Popover (symmetric enter + exit from trigger origin) */
 #hire-me {
   position: fixed;
   inset: auto;
@@ -997,19 +1109,31 @@ body::after {
   color: var(--paper);
   border: 0;
   border-radius: 20px;
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
   transform-origin: bottom left;
+  opacity: 0;
+  transform: scale(0.9) translateY(6px);
+  transition:
+    opacity 180ms var(--spring-sheet),
+    transform 180ms var(--spring-sheet),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
 }
 
 #hire-me:popover-open {
-  animation: hire-in 0.27s var(--reveal-ease);
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 250ms var(--spring-sheet),
+    transform 260ms var(--spring-pop),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
 }
 
-@keyframes hire-in {
-  from {
+@starting-style {
+  #hire-me:popover-open {
     opacity: 0;
-    transform: scale(0.76);
-    clip-path: inset(0 4% 4% 0 round 24px);
+    transform: scale(0.88) translateY(6px);
   }
 }
 
@@ -1034,10 +1158,16 @@ body::after {
   font-size: 13px;
   opacity: 0.75;
   padding: 0;
+  transition: opacity 160ms ease, scale 160ms var(--spring-snappy);
 }
 
 #hire-me button:hover {
   opacity: 1;
+}
+
+#hire-me button:active {
+  scale: 0.93;
+  transition-duration: 75ms;
 }
 
 .hire-actions,
@@ -1055,6 +1185,16 @@ body::after {
   font-size: 13px;
   color: var(--ink);
   background: var(--paper);
+  transition: opacity 160ms ease, scale 180ms var(--spring-snappy);
+}
+
+.hire-actions a:hover {
+  opacity: 0.92;
+}
+
+.hire-actions a:active {
+  scale: 0.955;
+  transition-duration: 75ms;
 }
 
 .hire-actions button {
@@ -1077,10 +1217,12 @@ body::after {
   place-items: center;
   width: 34px;
   height: 34px;
+  border-radius: 8px;
 }
 
 .hire-email span {
   font-size: 11px;
+  transition: opacity 160ms ease, transform 200ms var(--spring-pop);
 }
 
 /* Section headings (Exact Vishal spacing) */
@@ -1164,6 +1306,16 @@ body::after {
   background: var(--gutter);
 }
 
+.work-media a {
+  transition: scale 180ms var(--spring-snappy);
+}
+
+.work-media a:active {
+  scale: 0.986;
+  transition-duration: 85ms;
+  transition-timing-function: var(--spring-press);
+}
+
 .work-media :is(a, img, video) {
   display: block;
   width: 100%;
@@ -1200,13 +1352,20 @@ body::after {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  transition: scale 160ms var(--spring-snappy), opacity 160ms ease;
+}
+
+.project-note h3 a:active {
+  scale: 0.975;
+  opacity: 0.78;
+  transition-duration: 75ms;
 }
 
 .project-note h3 svg {
   color: var(--type-muted);
   width: 14px;
   height: 14px;
-  transition: transform 0.22s;
+  transition: transform 220ms var(--spring-pop);
 }
 
 .project-note h3 a:hover svg {
@@ -1214,25 +1373,32 @@ body::after {
 }
 
 .read-story {
+  display: inline-block;
   font-size: 13px;
   line-height: 22px;
   color: var(--type-muted);
   font-weight: 500;
   white-space: nowrap;
+  transition: color 160ms ease, scale 160ms var(--spring-snappy);
 }
 
 .read-story:hover {
   color: var(--ink);
 }
 
+.read-story:active {
+  scale: 0.955;
+  transition-duration: 75ms;
+}
+
 .read-story span {
   display: inline-block;
   margin-left: 3px;
-  transition: transform 0.2s;
+  transition: transform 220ms var(--spring-pop);
 }
 
 .read-story:hover span {
-  transform: translateX(2px);
+  transform: translateX(3px);
 }
 
 .project-note p {
@@ -1497,19 +1663,66 @@ body::after {
   }
 }
 
-/* Exact Vishal Search Dialog & Sketch Viewer Dialog */
+/* Exact Vishal Search Dialog & Sketch Viewer Dialog (Apple-grade symmetric motion) */
 dialog.search-dialog {
   width: min(560px, calc(100% - 40px));
   margin: auto;
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transform: scale(0.96) translateY(8px);
+  transition:
+    opacity 180ms var(--spring-sheet),
+    transform 180ms var(--spring-sheet),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+
+dialog.search-dialog[open] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 240ms var(--spring-sheet),
+    transform 260ms var(--spring-sheet),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+@starting-style {
+  dialog.search-dialog[open] {
+    opacity: 0;
+    transform: scale(0.95) translateY(10px);
+  }
 }
 
 dialog.search-dialog::backdrop {
-  background: #1414147a;
+  background: rgba(20, 20, 20, 0);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color 200ms var(--spring-sheet),
+    backdrop-filter 200ms var(--spring-sheet),
+    -webkit-backdrop-filter 200ms var(--spring-sheet),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog.search-dialog[open]::backdrop {
+  background: rgba(20, 20, 20, 0.44);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@starting-style {
+  dialog.search-dialog[open]::backdrop {
+    background: rgba(20, 20, 20, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+  }
 }
 
 :root:has(dialog.search-dialog[open]),
@@ -1534,31 +1747,56 @@ dialog.search-dialog::backdrop {
 
 .dialog-heading button {
   border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--paper);
   font-size: 23px;
   line-height: 28px;
   padding: 0 8px;
+  transition:
+    background-color 160ms ease,
+    scale 160ms var(--spring-snappy);
+}
+
+.dialog-heading button:is(:hover, :focus-visible) {
+  background: var(--gutter);
+}
+
+.dialog-heading button:active {
+  scale: 0.9;
+  transition-duration: 75ms;
 }
 
 .search-dialog input {
   width: 100%;
   border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--gutter);
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-size: 14px;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.search-dialog input:focus {
+  border-color: color-mix(in srgb, var(--ink) 40%, var(--line));
 }
 
 .search-results {
   display: grid;
+  gap: 2px;
   max-height: min(55dvh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 5px 5px;
+  padding: 10px 0 4px;
 }
 
 .search-results a {
-  padding: 6px 0;
+  display: block;
+  padding: 7px 9px;
+  border-radius: 7px;
   color: var(--ink);
+  transition:
+    background-color 140ms ease,
+    scale 160ms var(--spring-snappy);
 }
 
 .search-results [hidden] {
@@ -1567,12 +1805,18 @@ dialog.search-dialog::backdrop {
 
 .search-results a:hover,
 .search-results a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  text-decoration: none;
+}
+
+.search-results a:active {
+  scale: 0.985;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  transition-duration: 75ms;
 }
 
 .search-results span {
-  padding: 6px 0;
+  padding: 7px 9px;
   color: var(--type-muted);
 }
 
@@ -1585,10 +1829,57 @@ dialog.sketch-viewer {
   border-radius: 18px;
   background: var(--paper);
   color: var(--ink);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.26);
+  opacity: 0;
+  transform: scale(0.94) translateY(8px);
+  transition:
+    opacity 180ms var(--spring-sheet),
+    transform 180ms var(--spring-sheet),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+
+dialog.sketch-viewer[open] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 240ms var(--spring-sheet),
+    transform 280ms var(--spring-sheet),
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+
+@starting-style {
+  dialog.sketch-viewer[open] {
+    opacity: 0;
+    transform: scale(0.93) translateY(10px);
+  }
 }
 
 dialog.sketch-viewer::backdrop {
-  background: rgba(0, 0, 0, 0.53);
+  background: rgba(0, 0, 0, 0);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition:
+    background-color 200ms var(--spring-sheet),
+    backdrop-filter 200ms var(--spring-sheet),
+    -webkit-backdrop-filter 200ms var(--spring-sheet),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog.sketch-viewer[open]::backdrop {
+  background: rgba(0, 0, 0, 0.52);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@starting-style {
+  dialog.sketch-viewer[open]::backdrop {
+    background: rgba(0, 0, 0, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+  }
 }
 
 dialog.sketch-viewer .sketch-head {
@@ -1848,7 +2139,94 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   gap: 12px 24px;
   padding-block: 22px;
   border-top: 1px solid var(--line);
-  transition: opacity 160ms ease;
+  transition:
+    opacity 160ms ease,
+    scale 180ms var(--spring-snappy),
+    translate 180ms var(--spring-snappy);
+}
+
+.blog-row:is(:hover, :focus-visible) {
+  translate: 2px 0;
+}
+
+.blog-row:active {
+  scale: 0.99;
+  opacity: 0.84;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
+}
+
+/* Filter pills on /projects and /blog */
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--type-body);
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    background-color 180ms var(--spring-snappy),
+    color 180ms var(--spring-snappy),
+    border-color 180ms var(--spring-snappy),
+    scale 180ms var(--spring-snappy);
+}
+
+.filter-pill:hover {
+  background: var(--gutter);
+}
+
+.filter-pill[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.filter-pill:active {
+  scale: 0.945;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
+}
+
+/* Guestbook interactive cards */
+.guest-strip figure button,
+#guestbook .sketches figure button {
+  transition:
+    transform 220ms var(--spring-snappy),
+    scale 180ms var(--spring-snappy),
+    filter 180ms ease;
+}
+
+.guest-strip figure button:hover,
+#guestbook .sketches figure button:hover {
+  transform: translateY(-2px);
+}
+
+.guest-strip figure button:active,
+#guestbook .sketches figure button:active {
+  scale: 0.965;
+  transition-duration: 75ms;
+  transition-timing-function: var(--spring-press);
+}
+
+/* Generic tactile links/buttons inside editorial sections */
+.section-heading .all-work,
+.footer-meta a,
+.book-head a,
+.book-foot button {
+  display: inline-block;
+  transition: color 160ms ease, scale 160ms var(--spring-snappy), opacity 160ms ease;
+}
+
+.section-heading .all-work:active,
+.footer-meta a:active,
+.book-head a:active,
+.book-foot button:active {
+  scale: 0.955;
+  opacity: 0.78;
+  transition-duration: 75ms;
 }
 
 .blog-row:last-child {
@@ -2014,7 +2392,7 @@ dialog.editorial-dialog::backdrop {
   background: #f2f2f2;
 }
 
-/* Reduced motion */
+/* Reduced motion, transparency & contrast (Apple HIG accessibility triad) */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2022,8 +2400,43 @@ dialog.editorial-dialog::backdrop {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transform: none !important;
+    scale: none !important;
+    translate: none !important;
+  }
+  dialog.search-dialog,
+  dialog.sketch-viewer,
+  #hire-me,
+  .nav .nav-links {
+    transition: opacity 150ms ease, visibility 0s, overlay 150ms allow-discrete, display 150ms allow-discrete !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav,
+  .search-trigger,
+  .search-trigger kbd,
+  body::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--paper) !important;
+  }
+  dialog.search-dialog::backdrop,
+  dialog.sketch-viewer::backdrop,
+  dialog.editorial-dialog::backdrop {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: rgba(20, 20, 20, 0.35);
+  }
+  :root[data-theme="dark"] {
+    --line: rgba(250, 250, 250, 0.38);
   }
 }
 
