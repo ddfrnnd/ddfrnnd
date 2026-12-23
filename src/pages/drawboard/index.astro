@@ -75,5 +75,9 @@ const jsonLd = buildGraph([
   </head>
   <body>
     <DrawboardApp client:load />
+    <script>
+      import { attachMicroInteractions } from '../../lib/micro-interactions';
+      attachMicroInteractions();
+    </script>
   </body>
 </html>

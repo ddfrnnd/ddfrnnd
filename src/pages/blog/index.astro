@@ -47,12 +47,7 @@ const jsonLd = buildCollectionSchema({
             type="button"
             data-filter={tag}
             aria-pressed={idx === 0 ? 'true' : 'false'}
-            class:list={[
-              'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors',
-              idx === 0
-                ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-                : 'border-[var(--line)] bg-[var(--paper)] text-[var(--type-body)] hover:bg-[var(--gutter)]',
-            ]}
+            class="filter-pill"
           >
             {tag}
           </button>
@@ -99,21 +94,20 @@ const jsonLd = buildCollectionSchema({
   </section>
 
   <script>
+    import { animateFilterReveal } from '../../lib/micro-interactions';
+
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-blog-filters] [data-filter]');
-    const rows = document.querySelectorAll<HTMLAnchorElement>('[data-blog-list] [data-post-tags]');
+    const rows = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-blog-list] [data-post-tags]'));
     const empty = document.querySelector<HTMLElement>('[data-blog-empty]');
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
         const selected = btn.dataset.filter ?? 'All';
-        let visible = 0;
+        const shown: HTMLElement[] = [];
 
         buttons.forEach((b) => {
-          const active = b === btn;
-          b.setAttribute('aria-pressed', String(active));
-          b.className = active
-            ? 'rounded-full border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--paper)] transition-colors'
-            : 'rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--type-body)] transition-colors hover:bg-[var(--gutter)]';
+          b.setAttribute('aria-pressed', String(b === btn));
         });
 
         rows.forEach((row) => {
@@ -123,10 +117,11 @@ const jsonLd = buildCollectionSchema({
           } catch {}
           const match = selected === 'All' || postTags.includes(selected);
           row.hidden = !match;
-          if (match) visible++;
+          if (match) shown.push(row);
         });
 
-        if (empty) empty.hidden = visible > 0;
+        if (empty) empty.hidden = shown.length > 0;
+        animateFilterReveal(shown);
       });
     });
   </script>

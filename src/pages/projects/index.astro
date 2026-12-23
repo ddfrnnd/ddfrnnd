@@ -39,12 +39,7 @@ const jsonLd = buildCollectionSchema({
           type="button"
           data-filter={cat}
           aria-pressed={idx === 0 ? 'true' : 'false'}
-          class:list={[
-            'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors',
-            idx === 0
-              ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]'
-              : 'border-[var(--line)] bg-[var(--paper)] text-[var(--type-body)] hover:bg-[var(--gutter)]',
-          ]}
+          class="filter-pill"
         >
           {cat}
         </button>
@@ -57,23 +52,25 @@ const jsonLd = buildCollectionSchema({
   </div>
 
   <script>
+    import { animateFilterReveal } from '../../lib/micro-interactions';
+
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-project-filters] [data-filter]');
-    const cards = document.querySelectorAll<HTMLElement>('[data-project-category]');
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-project-category]'));
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
         const selected = btn.dataset.filter ?? 'All';
         buttons.forEach((b) => {
-          const active = b === btn;
-          b.setAttribute('aria-pressed', String(active));
-          b.className = active
-            ? 'rounded-full border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--paper)] transition-colors'
-            : 'rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--type-body)] transition-colors hover:bg-[var(--gutter)]';
+          b.setAttribute('aria-pressed', String(b === btn));
         });
+        const shown: HTMLElement[] = [];
         cards.forEach((card) => {
           const match = selected === 'All' || card.dataset.projectCategory === selected;
           card.hidden = !match;
+          if (match) shown.push(card);
         });
+        animateFilterReveal(shown);
       });
     });
   </script>
