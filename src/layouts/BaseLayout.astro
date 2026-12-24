@@ -1,8 +1,16 @@
 ---
-import { getCollection } from 'astro:content';
 import '../styles/global.css';
 import { siteConfig } from '../data/site';
-import { getPublishedPosts } from '../lib/blog';
+import { getPublishedPostsByLocale } from '../lib/blog';
+import { getProjectsByLocale } from '../lib/content';
+import {
+  getLocaleFromPath,
+  getSiteContent,
+  localizePath,
+  switchLocalePath,
+  uiText,
+  type Locale,
+} from '../lib/i18n';
 import {
   DEFAULT_OG_IMAGE,
   absoluteUrl,
@@ -12,6 +20,7 @@ import {
 import CoverArt from '../components/CoverArt.astro';
 
 interface Props {
+  locale?: Locale;
   title?: string;
   description?: string;
   ogType?: 'website' | 'article';
@@ -25,12 +34,16 @@ interface Props {
   minimalFooter?: boolean;
 }
 
+const locale: Locale = Astro.props.locale ?? getLocaleFromPath(Astro.url.pathname);
+const content = getSiteContent(locale);
+const t = uiText[locale];
+
 const {
-  title = `${siteConfig.name} — ${siteConfig.role}`,
-  description = siteConfig.description,
+  title = `${siteConfig.name} — ${content.role}`,
+  description = content.description,
   ogType = 'website',
   ogImage = DEFAULT_OG_IMAGE,
-  ogImageAlt = `${siteConfig.name} (${siteConfig.brand}) — ${siteConfig.role}`,
+  ogImageAlt = `${siteConfig.name} (${siteConfig.brand}) — ${content.role}`,
   publishedTime,
   modifiedTime,
   noindex = false,
@@ -40,40 +53,44 @@ const {
 } = Astro.props;
 
 const canonicalUrl = absoluteUrl(Astro.url.pathname);
+const enHref = switchLocalePath(Astro.url.pathname, 'en');
+const idHref = switchLocalePath(Astro.url.pathname, 'id');
+const enUrl = absoluteUrl(enHref);
+const idUrl = absoluteUrl(idHref);
 const resolvedOgImage = absoluteUrl(ogImage);
-const schemaData = jsonLd ?? buildGraph();
+const schemaData = jsonLd ?? buildGraph([], locale);
 const robotsContent = noindex
   ? 'noindex, follow'
   : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
-const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const posts = await getPublishedPosts();
+const projects = await getProjectsByLocale(locale);
+const posts = await getPublishedPostsByLocale(locale);
 
 const searchEntries = [
-  { label: 'About', href: '/#about' },
-  { label: 'Contact', href: '/#contact' },
-  { label: 'Projects', href: '/#projects' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Experience', href: '/#experience' },
-  { label: 'Education', href: '/#education' },
-  { label: 'Resume', href: siteConfig.resumeUrl },
-  { label: 'Drawboard', href: '/#guestbook' },
-  ...projects.map((p) => ({
-    label: `${p.data.title} · Case study`,
-    href: `/projects/${p.slug}`,
+  { label: t.search.entries.about, href: localizePath('/#about', locale) },
+  { label: t.search.entries.contact, href: localizePath('/#contact', locale) },
+  { label: t.search.entries.projects, href: localizePath('/#projects', locale) },
+  { label: t.search.entries.blog, href: localizePath('/blog', locale) },
+  { label: t.search.entries.experience, href: localizePath('/#experience', locale) },
+  { label: t.search.entries.education, href: localizePath('/#education', locale) },
+  { label: t.search.entries.resume, href: siteConfig.resumeUrl },
+  { label: t.search.entries.drawboard, href: localizePath('/#guestbook', locale) },
+  ...projects.map(({ slug, entry }) => ({
+    label: `${entry.data.title} · ${t.search.entries.caseStudySuffix}`,
+    href: localizePath(`/projects/${slug}`, locale),
   })),
-  ...posts.map((post) => ({
-    label: `${post.data.title} · Blog`,
-    href: `/blog/${post.slug}`,
+  ...posts.map(({ slug, entry }) => ({
+    label: `${entry.data.title} · ${t.search.entries.blogSuffix}`,
+    href: localizePath(`/blog/${slug}`, locale),
   })),
-  { label: 'All projects', href: '/projects' },
-  { label: 'Leave a drawing', href: '/drawboard' },
-  { label: 'Sketch gallery', href: '/drawboard/gallery' },
+  { label: t.search.entries.allProjects, href: localizePath('/projects', locale) },
+  { label: t.search.entries.leaveDrawing, href: localizePath('/drawboard', locale) },
+  { label: t.search.entries.sketchGallery, href: localizePath('/drawboard/gallery', locale) },
 ];
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang={locale} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -84,10 +101,14 @@ const searchEntries = [
     <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="id" href={idUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
     <link rel="alternate" type="application/rss+xml" title={`${siteConfig.name} — Blog`} href={absoluteUrl('/rss.xml')} />
     <link rel="alternate" type="text/plain" title="LLM Context" href={absoluteUrl('/llms.txt')} />
     <meta property="og:site_name" content={siteConfig.name} />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content={locale === 'id' ? 'id_ID' : 'en_US'} />
+    <meta property="og:locale:alternate" content={locale === 'id' ? 'en_US' : 'id_ID'} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -124,7 +145,7 @@ const searchEntries = [
     </script>
     <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-mono-variable.woff2" as="font" type="font/woff2" crossorigin />
-    {Astro.url.pathname === '/' && (
+    {(Astro.url.pathname === '/' || Astro.url.pathname === '/id' || Astro.url.pathname === '/id/') && (
       <link rel="preload" as="image" href={siteConfig.avatar} fetchpriority="high" />
     )}
   </head>
@@ -132,33 +153,54 @@ const searchEntries = [
     <div class="side-glass" aria-hidden="true"></div>
     <div class="page-frame">
       <header class="nav" data-site-nav>
-        <a class="brand" href="/">
+        <a class="brand" href={localizePath('/', locale)}>
           <span class="brand-mark" aria-hidden="true"></span>
           <span>{siteConfig.brand}</span>
         </a>
 
-        <nav class="nav-end" aria-label="Main">
+        <nav class="nav-end" aria-label={t.nav.mainNavLabel}>
           <div class="nav-links" id="nav-links" data-nav-links>
-            <a href="/#about">About</a>
-            <a href="/projects">Projects</a>
-            <a href="/#experience">Experience</a>
-            <a href="/blog">Blog</a>
+            <a href={localizePath('/#about', locale)}>{t.nav.about}</a>
+            <a href={localizePath('/projects', locale)}>{t.nav.projects}</a>
+            <a href={localizePath('/#experience', locale)}>{t.nav.experience}</a>
+            <a href={localizePath('/blog', locale)}>{t.nav.blog}</a>
           </div>
 
-          <button class="search-trigger" type="button" data-search-trigger aria-label="Search">
+          <button class="search-trigger" type="button" data-search-trigger aria-label={t.nav.search}>
             <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span>Search</span>
+            <span>{t.nav.search}</span>
             <kbd data-shortcut-kbd>⌘K</kbd>
           </button>
 
           <span class="nav-divider" aria-hidden="true"></span>
+
+          <div class="lang-switch" role="group" aria-label={t.nav.languageLabel}>
+            <a
+              href={enHref}
+              hreflang="en"
+              aria-current={locale === 'en' ? 'page' : undefined}
+              data-lang-option="en"
+            >
+              EN
+            </a>
+            <a
+              href={idHref}
+              hreflang="id"
+              aria-current={locale === 'id' ? 'page' : undefined}
+              data-lang-option="id"
+            >
+              ID
+            </a>
+          </div>
 
           <span class="theme-pill">
             <button
               class="icon-button theme-toggle"
               type="button"
               data-theme-toggle
-              aria-label="Dark theme"
+              data-label-dark={t.nav.darkTheme}
+              data-label-light={t.nav.lightTheme}
+              aria-label={t.nav.darkTheme}
               aria-pressed="false"
             >
               <svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -174,7 +216,7 @@ const searchEntries = [
             class="icon-button menu-toggle"
             type="button"
             data-menu-toggle
-            aria-label="Open menu"
+            aria-label={t.nav.openMenu}
             aria-expanded="false"
             aria-controls="nav-links"
           >
@@ -193,21 +235,21 @@ const searchEntries = [
         {showFooterArt && !minimalFooter && <CoverArt variant="footer" phase={4.7} />}
         <div class:list={['footer-meta', minimalFooter && '!bg-none !pt-6']}>
           <p>© {new Date().getFullYear()} {siteConfig.name}</p>
-          <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+          <a href="#top">{t.footer.backToTop} <span aria-hidden="true">↑</span></a>
         </div>
       </footer>
     </div>
 
     <dialog class="search-dialog" data-search-dialog aria-labelledby="search-label">
       <form method="dialog" class="dialog-heading">
-        <h2 id="search-label">Search</h2>
-        <button type="submit" aria-label="Close">×</button>
+        <h2 id="search-label">{t.search.title}</h2>
+        <button type="submit" aria-label={t.search.close}>×</button>
       </form>
       <input
         type="search"
         data-search-input
-        aria-label="Search the portfolio"
-        placeholder="Search the portfolio"
+        aria-label={t.search.placeholder}
+        placeholder={t.search.placeholder}
         autocomplete="off"
       />
       <div class="search-results" data-search-results>
@@ -216,7 +258,7 @@ const searchEntries = [
             {item.label}
           </a>
         ))}
-        <span data-search-empty hidden>No results</span>
+        <span data-search-empty hidden>{t.search.noResults}</span>
       </div>
     </dialog>
 
@@ -324,8 +366,20 @@ const searchEntries = [
       const updateIcon = (dark: boolean) => {
         moonIcon?.classList.toggle('hidden', dark);
         sunIcon?.classList.toggle('hidden', !dark);
-        themeBtn?.setAttribute('aria-label', dark ? 'Light theme' : 'Dark theme');
+        const lightLabel = themeBtn?.dataset.labelLight ?? 'Light theme';
+        const darkLabel = themeBtn?.dataset.labelDark ?? 'Dark theme';
+        themeBtn?.setAttribute('aria-label', dark ? lightLabel : darkLabel);
       };
+
+      document.querySelectorAll<HTMLAnchorElement>('[data-lang-option]').forEach((link) => {
+        link.addEventListener('click', () => {
+          try {
+            if (link.dataset.langOption) {
+              localStorage.setItem('portfolio-locale', link.dataset.langOption);
+            }
+          } catch {}
+        });
+      });
 
       if (themeBtn) {
         try {

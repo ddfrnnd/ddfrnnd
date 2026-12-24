@@ -1,36 +1,39 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import type { LocalizedProject } from '../lib/content';
+import { localizePath, uiText, type Locale } from '../lib/i18n';
 import ProjectCardVisual from './ProjectCardVisual.astro';
 
 interface Props {
-  projects: CollectionEntry<'projects'>[];
+  projects: LocalizedProject[];
+  locale?: Locale;
   showViewAll?: boolean;
   showHeading?: boolean;
 }
 
-const { projects, showViewAll = true, showHeading = true } = Astro.props;
+const { projects, locale = 'en', showViewAll = true, showHeading = true } = Astro.props;
+const t = uiText[locale];
 ---
 
 <section class="projects" id="projects">
   {showHeading && (
     <div class="section-heading inset">
-      <h2>Projects</h2>
+      <h2>{t.home.projects}</h2>
       {showViewAll && (
-        <a class="all-work" href="/projects">
-          View all →
+        <a class="all-work" href={localizePath('/projects', locale)}>
+          {t.home.viewAll} →
         </a>
       )}
     </div>
   )}
 
   <div class="project-grid">
-    {projects.map((project) => {
+    {projects.map(({ slug, entry: project }) => {
       const externalHref = project.data.liveUrl ?? project.data.repoUrl;
-      const storyHref = `/projects/${project.slug}`;
+      const storyHref = localizePath(`/projects/${slug}`, locale);
       return (
         <article class="showcase" data-project-category={project.data.category}>
           <div class="work-media">
-            <a href={storyHref} aria-label={`Read the ${project.data.title} case study`}>
+            <a href={storyHref} aria-label={t.projects.readAria(project.data.title)}>
               <ProjectCardVisual
                 title={project.data.title}
                 visual={project.data.visual}
@@ -54,7 +57,7 @@ const { projects, showViewAll = true, showHeading = true } = Astro.props;
               </a>
             </h3>
             <a class="read-story" href={storyHref}>
-              Case study <span aria-hidden="true">→</span>
+              {t.projects.caseStudy} <span aria-hidden="true">→</span>
             </a>
             <p>{project.data.summary}</p>
           </div>

@@ -8,6 +8,7 @@ import {
   setSavedAdminKey,
   verifyAdminKey,
 } from '../lib/guestbook-store';
+import { localizePath, uiText, type Locale } from '../lib/i18n';
 
 function SketchCanvas({
   entry,
@@ -36,9 +37,13 @@ function SketchCanvas({
 
 interface Props {
   mode?: 'strip' | 'grid';
+  locale?: Locale;
 }
 
-export default function GuestbookStrip({ mode = 'strip' }: Props) {
+export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props) {
+  const t = uiText[locale].guestbook;
+  const drawboardHref = localizePath('/drawboard', locale);
+  const galleryHref = localizePath('/drawboard/gallery', locale);
   const [sketches, setSketches] = useState<SketchEntry[]>([]);
   const [isRemote, setIsRemote] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -309,7 +314,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
     const ok = await removeSketch(id, isRemote, adminKey);
     setDeleting(false);
     if (!ok) {
-      setDeleteError('Couldn’t delete this drawing. Try again.');
+      setDeleteError(t.deleteFailed);
       return;
     }
     setSketches((prev) => prev.filter((item) => item.id !== id));
@@ -324,7 +329,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
     setAdminError('');
     const valid = await verifyAdminKey(candidate);
     if (!valid) {
-      setAdminError('Wrong admin password.');
+      setAdminError(t.wrongPassword);
       return;
     }
     setSavedAdminKey(candidate);
@@ -359,11 +364,11 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
     <div ref={rootRef} id="guestbook" className={mode === 'strip' ? 'inset' : 'inset pb-14'}>
       {mode === 'strip' && (
         <div className="book-head">
-          <h2>Drawboard</h2>
-          <a href="/drawboard" className="draw-open">
-            Draw one
+          <h2>{t.heading}</h2>
+          <a href={drawboardHref} className="draw-open">
+            {t.drawOne}
           </a>
-          <a href="/drawboard/gallery">View gallery</a>
+          <a href={galleryHref}>{t.viewGallery}</a>
         </div>
       )}
 
@@ -377,7 +382,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                     type="button"
                     tabIndex={copy ? -1 : undefined}
                     onClick={() => setSelected(entry)}
-                    aria-label={`Open sketch · ${entry.artist}`}
+                    aria-label={t.openSketch(entry.artist)}
                     className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[10px] transition-[filter] hover:brightness-[0.97]"
                   >
                     <SketchCanvas entry={entry} />
@@ -389,13 +394,13 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
           </div>
 
           {!loading && sketches.length === 0 && (
-            <p className="mt-2 text-[13px] text-[var(--type-muted)]">No drawings yet. Be the first!</p>
+            <p className="mt-2 text-[13px] text-[var(--type-muted)]">{t.emptyStrip}</p>
           )}
 
           {canLoop && (
             <div className="book-foot">
               <button type="button" className="pause-strip" onClick={handleTogglePause}>
-                {moving ? 'Pause gallery' : 'Play gallery'}
+                {moving ? t.pauseGallery : t.playGallery}
               </button>
             </div>
           )}
@@ -404,7 +409,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
         <>
           {!loading && sketches.length === 0 ? (
             <p className="py-12 text-center text-[14px] text-[var(--type-muted)]">
-              No drawings yet. Leave the first one!
+              {t.emptyGrid}
             </p>
           ) : (
             <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -413,7 +418,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                   <button
                     type="button"
                     onClick={() => setSelected(entry)}
-                    aria-label={`Open sketch · ${entry.artist}`}
+                    aria-label={t.openSketch(entry.artist)}
                     className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[12px] transition-[filter] hover:brightness-[0.97]"
                   >
                     <SketchCanvas entry={entry} width={480} height={300} />
@@ -433,13 +438,13 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
             <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5 text-[12.5px] text-[var(--type-muted)]">
               {isAdmin ? (
                 <>
-                  <span>Admin moderation active — Delete button is unlocked on all drawings.</span>
+                  <span>{t.adminActive}</span>
                   <button
                     type="button"
                     onClick={handleAdminLogout}
                     className="font-medium text-[var(--ink)] hover:underline hover:underline-offset-4"
                   >
-                    Exit admin
+                    {t.exitAdmin}
                   </button>
                 </>
               ) : (
@@ -448,7 +453,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                     type="password"
                     value={adminInput}
                     onChange={(e) => setAdminInput(e.target.value)}
-                    placeholder="Admin password"
+                    placeholder={t.adminPlaceholder}
                     autoFocus
                     className="h-8 w-48 border border-[var(--line)] bg-[var(--gutter)] px-2.5 text-[13px] text-[var(--ink)]"
                   />
@@ -456,7 +461,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                     type="submit"
                     className="h-8 bg-[var(--ink)] px-3 text-[12.5px] font-medium text-[var(--paper)]"
                   >
-                    Unlock
+                    {t.unlock}
                   </button>
                   <button
                     type="button"
@@ -472,7 +477,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                     }}
                     className="h-8 px-2 hover:text-[var(--ink)]"
                   >
-                    Cancel
+                    {t.cancel}
                   </button>
                   {adminError && <span className="text-[#b4232a] dark:text-[#ff8989]">{adminError}</span>}
                 </form>
@@ -485,7 +490,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
       <dialog
         ref={dialogRef}
         className="sketch-viewer"
-        aria-label="Drawing preview"
+        aria-label={t.previewAria}
         onClose={() => {
           setConfirmingDelete(false);
           setDeleteError('');
@@ -506,7 +511,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                   className="remove-sketch"
                   onClick={() => setConfirmingDelete(true)}
                 >
-                  Delete
+                  {t.delete}
                 </button>
               )}
               <button
@@ -515,7 +520,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                 disabled={deleting}
                 onClick={() => dialogRef.current?.close()}
               >
-                Close
+                {t.close}
               </button>
             </div>
             <section>
@@ -524,16 +529,14 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
             {confirmingDelete && (
               <div className="confirm-sketch">
                 <p role="status">
-                  {deleting
-                    ? 'Deleting…'
-                    : deleteError || 'Delete this drawing? This can’t be undone.'}
+                  {deleting ? t.deleting : deleteError || t.confirmDelete}
                 </p>
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmingDelete(false)}
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
                 <button
                   type="button"
@@ -541,7 +544,7 @@ export default function GuestbookStrip({ mode = 'strip' }: Props) {
                   className="remove-sketch"
                   onClick={() => void handleDelete(selected.id)}
                 >
-                  Delete
+                  {t.delete}
                 </button>
               </div>
             )}

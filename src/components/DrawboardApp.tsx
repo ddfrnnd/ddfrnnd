@@ -21,6 +21,7 @@ import {
 import { postSketch } from '../lib/guestbook-store';
 import { attachTheme } from '../lib/theme';
 import { siteConfig } from '../data/site';
+import { localizePath, uiText, type Locale } from '../lib/i18n';
 
 type ToolId = 0 | 1 | 2 | 3;
 type DockPanel = 'pens' | 'widths' | 'inks';
@@ -117,7 +118,18 @@ function InstrumentSvg({ index, tipColor }: { index: ToolId; tipColor: string })
   );
 }
 
-export default function DrawboardApp() {
+interface DrawboardProps {
+  locale?: Locale;
+}
+
+export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
+  const t = uiText[locale].drawboard;
+  const navT = uiText[locale].nav;
+  const homeGuestbookHref = localizePath('/#guestbook', locale);
+  const galleryHref = localizePath('/drawboard/gallery', locale);
+  const enDrawboardHref = localizePath('/drawboard', 'en');
+  const idDrawboardHref = localizePath('/drawboard', 'id');
+
   const paperRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<HTMLCanvasElement>(null);
   const themeBtnRef = useRef<HTMLButtonElement>(null);
@@ -322,7 +334,7 @@ export default function DrawboardApp() {
 
       for (const p of list) {
         if (pointsRef.current + (line.length - 3) / 2 >= MAX_POINTS) {
-          setNotice('Drawing full. Undo a stroke or post your sketch.');
+          setNotice(t.drawingFull);
           break;
         }
         const x = Math.max(0, Math.min(1600, Math.round(((p.clientX - rect.left) * 1600) / rect.width)));
@@ -369,13 +381,13 @@ export default function DrawboardApp() {
       }
 
       if (linesRef.current.length >= MAX_STROKES || pointsRef.current >= MAX_POINTS) {
-        setNotice('Drawing full. Undo a stroke or post your sketch.');
+        setNotice(t.drawingFull);
         return;
       }
 
       const { tool: curTool, colors: curColors, sizes: curSizes } = stateRef.current;
       if (curTool === 3 && !linesRef.current.length) {
-        setNotice('Choose a pen to start drawing.');
+        setNotice(t.choosePen);
         return;
       }
 
@@ -488,7 +500,7 @@ export default function DrawboardApp() {
     output.drawImage(pad, 0, 0);
     image.toBlob((blob) => {
       if (!blob) {
-        setStatus('Couldn’t export PNG. Try again.');
+        setStatus(t.exportFailed);
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -504,10 +516,10 @@ export default function DrawboardApp() {
     e.preventDefault();
     if (busy || !hasVisibleInk) return;
     setBusy(true);
-    setStatus('Posting…');
+    setStatus(t.posting);
     try {
       await postSketch({
-        artist: artist.trim() || 'Anonymous',
+        artist: artist.trim() || t.anonymous,
         paper,
         strokes: linesRef.current,
       });
@@ -520,9 +532,9 @@ export default function DrawboardApp() {
       pointsRef.current = 0;
       setArtist('');
       repaint();
-      window.location.assign('/#guestbook');
+      window.location.assign(homeGuestbookHref);
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Couldn’t save sketch. Please try again.');
+      setStatus(err instanceof Error ? err.message : t.saveFailed);
       setBusy(false);
     }
   };
@@ -536,39 +548,47 @@ export default function DrawboardApp() {
   return (
     <div className="drawboard-root">
       <header className="board-head">
-        <a href="/#guestbook" className="board-brand brand">
+        <a href={homeGuestbookHref} className="board-brand brand">
           <span className="brand-mark" aria-hidden="true" />
           <span>{siteConfig.brand}</span>
           <span className="slash">/</span>
           <em>drawboard</em>
         </a>
-        <a className="chip" href="/drawboard/gallery">
+        <div className="lang-switch" role="group" aria-label={navT.languageLabel}>
+          <a href={enDrawboardHref} hrefLang="en" aria-current={locale === 'en' ? 'page' : undefined}>
+            EN
+          </a>
+          <a href={idDrawboardHref} hrefLang="id" aria-current={locale === 'id' ? 'page' : undefined}>
+            ID
+          </a>
+        </div>
+        <a className="chip" href={galleryHref}>
           <ImageIcon className="h-4 w-4" aria-hidden="true" />
-          <span>Gallery</span>
+          <span>{t.gallery}</span>
         </a>
         <button
           ref={themeBtnRef}
           type="button"
           className="chip theme"
-          aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label={dark ? t.switchLight : t.switchDark}
         >
           {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
-        <a className="chip exit" href="/#guestbook" aria-label="Exit drawboard">
+        <a className="chip exit" href={homeGuestbookHref} aria-label={t.exit}>
           ×
         </a>
       </header>
 
       <main className="board">
         <div className="desk">
-          <div className="surface" role="group" aria-label="Drawing surface">
+          <div className="surface" role="group" aria-label={t.surfaceAria}>
             <button
               type="button"
               data-paper="0"
               aria-pressed={paper === 0}
               onClick={() => handlePaperChange(0)}
             >
-              Paper
+              {t.paper}
             </button>
             <button
               type="button"
@@ -576,7 +596,7 @@ export default function DrawboardApp() {
               aria-pressed={paper === 1}
               onClick={() => handlePaperChange(1)}
             >
-              White
+              {t.white}
             </button>
             <button
               type="button"
@@ -584,15 +604,15 @@ export default function DrawboardApp() {
               aria-pressed={paper === 2}
               onClick={() => handlePaperChange(2)}
             >
-              Cream
+              {t.cream}
             </button>
             <span className="sep" aria-hidden="true" />
             <button
               type="button"
               className="icon-only"
-              aria-label="Drawing tools"
+              aria-label={t.tools}
               aria-pressed={dockVisible}
-              title="Toggle drawing tools"
+              title={t.toggleTools}
               onClick={() => {
                 setDockVisible((v) => {
                   const next = !v;
@@ -606,8 +626,8 @@ export default function DrawboardApp() {
             <button
               type="button"
               className="icon-only"
-              aria-label="Download PNG"
-              title="Download PNG"
+              aria-label={t.downloadPng}
+              title={t.downloadPng}
               disabled={emptyCanvas}
               onClick={handleDownload}
             >
@@ -616,9 +636,9 @@ export default function DrawboardApp() {
             <button
               type="button"
               className="icon-only"
-              aria-label={focusMode ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={focusMode ? t.exitFullscreen : t.fullscreen}
               aria-pressed={focusMode}
-              title={focusMode ? 'Exit fullscreen' : 'Fullscreen'}
+              title={focusMode ? t.exitFullscreen : t.fullscreen}
               onClick={() => setFocusMode((f) => !f)}
             >
               {focusMode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -638,14 +658,14 @@ export default function DrawboardApp() {
               id="pad"
               width={1600}
               height={1000}
-              aria-label="Draw with a mouse, pen or finger"
+              aria-label={t.padAria}
             />
 
             {dockVisible && (
               <div
                 className="dock"
                 role="group"
-                aria-label="Drawing tools"
+                aria-label={t.tools}
                 style={{
                   ['--paint' as string]: currentColorHex,
                   ['--dot' as string]: dotPx,
@@ -655,8 +675,8 @@ export default function DrawboardApp() {
                   <div className="pens">
                     <button
                       type="button"
-                      aria-label="Undo"
-                      title="Undo (Ctrl+Z)"
+                      aria-label={t.undo}
+                      title={`${t.undo} (Ctrl+Z)`}
                       disabled={controlsDisabled || !canUndo}
                       onClick={handleUndo}
                     >
@@ -664,8 +684,8 @@ export default function DrawboardApp() {
                     </button>
                     <button
                       type="button"
-                      aria-label="Redo"
-                      title="Redo (Ctrl+Y)"
+                      aria-label={t.redo}
+                      title={`${t.redo} (Ctrl+Y)`}
                       disabled={controlsDisabled || !canRedo}
                       onClick={handleRedo}
                     >
@@ -673,8 +693,8 @@ export default function DrawboardApp() {
                     </button>
                     <button
                       type="button"
-                      aria-label="Clear"
-                      title="Clear"
+                      aria-label={t.clear}
+                      title={t.clear}
                       disabled={controlsDisabled || !hasLines}
                       onClick={handleClear}
                     >
@@ -685,10 +705,10 @@ export default function DrawboardApp() {
 
                     {(
                       [
-                        [0, 'Pen'],
-                        [1, 'Marker'],
-                        [2, 'Highlighter'],
-                        [3, 'Eraser'],
+                        [0, t.pen],
+                        [1, t.marker],
+                        [2, t.highlighter],
+                        [3, t.eraser],
                       ] as const
                     ).map(([id, label]) => (
                       <button
@@ -712,8 +732,8 @@ export default function DrawboardApp() {
                     <button
                       type="button"
                       className="size"
-                      aria-label="Brush size"
-                      title="Brush size"
+                      aria-label={t.brushSize}
+                      title={t.brushSize}
                       onClick={() => setPanel('widths')}
                     >
                       <b />
@@ -721,8 +741,8 @@ export default function DrawboardApp() {
                     <button
                       type="button"
                       className="color"
-                      aria-label="Ink color"
-                      title="Ink color"
+                      aria-label={t.inkColor}
+                      title={t.inkColor}
                       disabled={tool === 3}
                       onClick={() => setPanel('inks')}
                     >
@@ -735,21 +755,21 @@ export default function DrawboardApp() {
                   <div className="widths">
                     <button
                       type="button"
-                      aria-label="Back to tools"
-                      title="Back to tools"
+                      aria-label={t.backToTools}
+                      title={t.backToTools}
                       onClick={() => setPanel('pens')}
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
                     <i aria-hidden="true" />
                     <label>
-                      Size <output>{currentSize}</output>
+                      {t.size} <output>{currentSize}</output>
                       <input
                         type="range"
                         min={1}
                         max={100}
                         value={currentSize}
-                        aria-label="Brush size"
+                        aria-label={t.brushSize}
                         onChange={(e) => {
                           const val = e.target.valueAsNumber;
                           setSizes((prev) => {
@@ -767,8 +787,8 @@ export default function DrawboardApp() {
                   <div className="inks">
                     <button
                       type="button"
-                      aria-label="Back to tools"
-                      title="Back to tools"
+                      aria-label={t.backToTools}
+                      title={t.backToTools}
                       onClick={() => setPanel('pens')}
                     >
                       <ChevronLeft className="h-5 w-5" />
@@ -814,14 +834,14 @@ export default function DrawboardApp() {
               name="artist"
               value={artist}
               onChange={(e) => setArtist(e.target.value)}
-              placeholder="Your name (optional)"
+              placeholder={t.namePlaceholder}
               maxLength={28}
               autoComplete="off"
-              aria-label="Your name (optional)"
+              aria-label={t.namePlaceholder}
             />
           )}
           <button type="submit" disabled={emptyCanvas}>
-            Post drawing
+            {t.postButton}
           </button>
           {status && <p role="status">{status}</p>}
         </form>
