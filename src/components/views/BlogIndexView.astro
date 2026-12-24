@@ -1,0 +1,144 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../data/site';
+import { estimateReadingTime, formatPostDate, getPublishedPostsByLocale } from '../../lib/blog';
+import { localizePath, uiText, type Locale } from '../../lib/i18n';
+import { buildCollectionSchema } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = uiText[locale].blog;
+const posts = await getPublishedPostsByLocale(locale);
+const tags = [t.allFilter, ...Array.from(new Set(posts.flatMap(({ entry }) => entry.data.tags)))];
+const jsonLd = buildCollectionSchema({
+  path: '/blog',
+  name: `${t.pageTitle} — ${siteConfig.name}`,
+  description: t.pageDescription,
+  breadcrumbName: t.pageTitle,
+  locale,
+  items: posts.map(({ slug, entry }) => ({
+    name: entry.data.title,
+    href: localizePath(`/blog/${slug}`, locale),
+    description: entry.data.summary,
+  })),
+});
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${t.pageTitle} — ${siteConfig.name}`}
+  description={t.pageDescription}
+  jsonLd={jsonLd}
+  minimalFooter={true}
+>
+  <div class="inset pt-9 pb-5">
+    <a
+      href={localizePath('/', locale)}
+      class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+    >
+      ← {t.backHome}
+    </a>
+    <h1 class="mt-4 text-[28px] font-semibold tracking-[-0.03em] text-[var(--type-foreground)] sm:text-[34px]">
+      {t.pageTitle}
+    </h1>
+    <p class="mt-2 max-w-[540px] text-[15px] leading-relaxed text-[var(--type-muted)]">
+      {t.intro}
+    </p>
+
+    {tags.length > 1 && (
+      <div
+        class="mt-5 flex flex-wrap gap-2"
+        role="group"
+        aria-label={t.filterAria}
+        data-blog-filters
+        data-all-label={t.allFilter}
+      >
+        {tags.map((tag, idx) => (
+          <button
+            type="button"
+            data-filter={tag}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            class="filter-pill"
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <section class="inset pt-2 pb-16" aria-label={t.postsAria}>
+    {posts.length === 0 ? (
+      <p class="border-t border-[var(--line)] py-10 text-[15px] text-[var(--type-muted)]">
+        {t.empty}
+      </p>
+    ) : (
+      <div class="blog-list" data-blog-list>
+        {posts.map(({ slug, entry: post }) => (
+          <a
+            class="blog-row"
+            href={localizePath(`/blog/${slug}`, locale)}
+            data-post-tags={JSON.stringify(post.data.tags)}
+          >
+            <div class="blog-row-main">
+              <h2>{post.data.title}</h2>
+              <p class="blog-row-summary">{post.data.summary}</p>
+              {post.data.tags.length > 0 && (
+                <div class="blog-tags" aria-label={t.tagsAria}>
+                  {post.data.tags.map((tag) => (
+                    <span class="blog-tag">{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div class="blog-row-meta">
+              <time datetime={post.data.date.toISOString()}>{formatPostDate(post.data.date, locale)}</time>
+              <span>{estimateReadingTime(post.body, locale)}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    )}
+    <p class="border-t border-[var(--line)] py-10 text-[15px] text-[var(--type-muted)]" data-blog-empty hidden>
+      {t.emptyFilter}
+    </p>
+  </section>
+
+  <script>
+    import { animateFilterReveal } from '../../lib/micro-interactions';
+
+    const container = document.querySelector<HTMLElement>('[data-blog-filters]');
+    const allLabel = container?.dataset.allLabel ?? 'All';
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-blog-filters] [data-filter]');
+    const rows = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-blog-list] [data-post-tags]'));
+    const empty = document.querySelector<HTMLElement>('[data-blog-empty]');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
+        const selected = btn.dataset.filter ?? allLabel;
+        const shown: HTMLElement[] = [];
+
+        buttons.forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+
+        rows.forEach((row) => {
+          let postTags: string[] = [];
+          try {
+            postTags = JSON.parse(row.dataset.postTags ?? '[]');
+          } catch {}
+          const match = selected === allLabel || postTags.includes(selected);
+          row.hidden = !match;
+          if (match) shown.push(row);
+        });
+
+        if (empty) empty.hidden = shown.length > 0;
+        animateFilterReveal(shown);
+      });
+    });
+  </script>
+</BaseLayout>

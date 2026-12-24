@@ -1,0 +1,26 @@
+---
+import BlogPostView from '../../../components/views/BlogPostView.astro';
+import { getPublishedPostsByLocale, type LocalizedBlogPost } from '../../../lib/blog';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPostsByLocale('id');
+  return posts.map((post, idx) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      newer: idx > 0 ? posts[idx - 1] : null,
+      older: idx < posts.length - 1 ? posts[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  post: LocalizedBlogPost;
+  newer: LocalizedBlogPost | null;
+  older: LocalizedBlogPost | null;
+}
+
+const { post, newer, older } = Astro.props;
+---
+
+<BlogPostView locale="id" post={post} newer={newer} older={older} />

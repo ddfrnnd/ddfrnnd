@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../data/site';
+import { estimateReadingTime, formatPostDate, type LocalizedBlogPost } from '../../lib/blog';
+import { localizePath, uiText, type Locale } from '../../lib/i18n';
+import { buildBlogPostingSchema } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+  post: LocalizedBlogPost;
+  newer: LocalizedBlogPost | null;
+  older: LocalizedBlogPost | null;
+}
+
+const { locale, post, newer, older } = Astro.props;
+const { entry } = post;
+const t = uiText[locale].blog;
+const { Content } = await entry.render();
+const readingTime = estimateReadingTime(entry.body, locale);
+const formattedDate = formatPostDate(entry.data.date, locale);
+const publishedIso = entry.data.date.toISOString();
+const jsonLd = buildBlogPostingSchema(post, locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${entry.data.title} — ${siteConfig.name}`}
+  description={entry.data.summary}
+  ogType="article"
+  ogImage={entry.data.coverImage}
+  ogImageAlt={entry.data.title}
+  publishedTime={publishedIso}
+  modifiedTime={publishedIso}
+  jsonLd={jsonLd}
+  minimalFooter={true}
+>
+  <article>
+    <header class="inset pt-9 pb-7">
+      <a
+        href={localizePath('/blog', locale)}
+        class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+      >
+        ← {t.allPosts}
+      </a>
+
+      <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
+        <time datetime={publishedIso}>{formattedDate}</time>
+        <span aria-hidden="true">·</span>
+        <span>{readingTime}</span>
+      </div>
+
+      <h1 class="mt-3 max-w-[680px] text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] text-[var(--type-foreground)] sm:text-[38px]">
+        {entry.data.title}
+      </h1>
+      <p class="mt-3 max-w-[620px] text-[16px] leading-relaxed text-[var(--type-muted)] sm:text-[17px]">
+        {entry.data.summary}
+      </p>
+
+      {entry.data.tags.length > 0 && (
+        <div class="mt-5 flex flex-wrap gap-1.5" aria-label={t.tagsAria}>
+          {entry.data.tags.map((tag) => (
+            <span class="blog-tag">{tag}</span>
+          ))}
+        </div>
+      )}
+    </header>
+
+    {entry.data.coverImage && (
+      <figure class="inset pb-2">
+        <img
+          src={entry.data.coverImage}
+          alt={entry.data.title}
+          class="aspect-video w-full border border-[var(--line)] object-cover"
+          loading="eager"
+        />
+      </figure>
+    )}
+
+    <div class="essay">
+      <Content />
+    </div>
+
+    <nav
+      class="inset grid grid-cols-1 gap-4 border-t border-[var(--line)] py-6 text-[14px] font-medium sm:grid-cols-2"
+      aria-label={t.adjacentAria}
+    >
+      <div>
+        {older && (
+          <a
+            href={localizePath(`/blog/${older.slug}`, locale)}
+            class="inline-flex flex-col gap-0.5 text-[var(--type-body)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+          >
+            <span class="font-[family-name:var(--mono)] text-[11px] font-normal text-[var(--type-muted)]">
+              ← {t.previous}
+            </span>
+            <span>{older.entry.data.title}</span>
+          </a>
+        )}
+      </div>
+      <div class="sm:text-right">
+        {newer && (
+          <a
+            href={localizePath(`/blog/${newer.slug}`, locale)}
+            class="inline-flex flex-col gap-0.5 text-[var(--type-body)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4 sm:items-end"
+          >
+            <span class="font-[family-name:var(--mono)] text-[11px] font-normal text-[var(--type-muted)]">
+              {t.next} →
+            </span>
+            <span>{newer.entry.data.title}</span>
+          </a>
+        )}
+      </div>
+    </nav>
+  </article>
+</BaseLayout>

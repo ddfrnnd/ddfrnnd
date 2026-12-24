@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectsSection from '../ProjectsSection.astro';
+import { siteConfig } from '../../data/site';
+import { getProjectsByLocale } from '../../lib/content';
+import { localizePath, uiText, type Locale } from '../../lib/i18n';
+import { buildCollectionSchema } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = uiText[locale].projects;
+const projects = await getProjectsByLocale(locale);
+const categories = [t.allFilter, ...Array.from(new Set(projects.map(({ entry }) => entry.data.category)))];
+const jsonLd = buildCollectionSchema({
+  path: '/projects',
+  name: `${t.pageTitle} — ${siteConfig.name}`,
+  description: t.pageDescription,
+  breadcrumbName: t.pageTitle,
+  locale,
+  items: projects.map(({ slug, entry }) => ({
+    name: entry.data.title,
+    href: localizePath(`/projects/${slug}`, locale),
+    description: entry.data.summary,
+  })),
+});
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${t.pageTitle} — ${siteConfig.name}`}
+  description={t.pageDescription}
+  jsonLd={jsonLd}
+  minimalFooter={true}
+>
+  <div class="inset pt-9 pb-5">
+    <a href={localizePath('/', locale)} class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
+      ← {t.backHome}
+    </a>
+    <h1 class="mt-4 text-[28px] font-semibold tracking-[-0.03em] text-[var(--type-foreground)] sm:text-[34px]">
+      {t.pageTitle}
+    </h1>
+    <p class="mt-2 max-w-[540px] text-[15px] leading-relaxed text-[var(--type-muted)]">
+      {t.intro}
+    </p>
+
+    <div
+      class="mt-5 flex flex-wrap gap-2"
+      role="group"
+      aria-label={t.filterAria}
+      data-project-filters
+      data-all-label={t.allFilter}
+    >
+      {categories.map((cat, idx) => (
+        <button
+          type="button"
+          data-filter={cat}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+          class="filter-pill"
+        >
+          {cat}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="pt-3 pb-16">
+    <ProjectsSection projects={projects} locale={locale} showViewAll={false} showHeading={false} />
+  </div>
+
+  <script>
+    import { animateFilterReveal } from '../../lib/micro-interactions';
+
+    const container = document.querySelector<HTMLElement>('[data-project-filters]');
+    const allLabel = container?.dataset.allLabel ?? 'All';
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-project-filters] [data-filter]');
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-project-category]'));
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
+        const selected = btn.dataset.filter ?? allLabel;
+        buttons.forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        const shown: HTMLElement[] = [];
+        cards.forEach((card) => {
+          const match = selected === allLabel || card.dataset.projectCategory === selected;
+          card.hidden = !match;
+          if (match) shown.push(card);
+        });
+        animateFilterReveal(shown);
+      });
+    });
+  </script>
+</BaseLayout>

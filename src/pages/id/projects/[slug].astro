@@ -1,0 +1,26 @@
+---
+import ProjectDetailView from '../../../components/views/ProjectDetailView.astro';
+import { getProjectsByLocale, type LocalizedProject } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjectsByLocale('id');
+  return projects.map((project, idx) => ({
+    params: { slug: project.slug },
+    props: {
+      project,
+      prev: idx > 0 ? projects[idx - 1] : null,
+      next: idx < projects.length - 1 ? projects[idx + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  project: LocalizedProject;
+  prev: LocalizedProject | null;
+  next: LocalizedProject | null;
+}
+
+const { project, prev, next } = Astro.props;
+---
+
+<ProjectDetailView locale="id" project={project} prev={prev} next={next} />

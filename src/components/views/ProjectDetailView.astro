@@ -1,0 +1,145 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCardVisual from '../ProjectCardVisual.astro';
+import { siteConfig } from '../../data/site';
+import type { LocalizedProject } from '../../lib/content';
+import { localizePath, uiText, type Locale } from '../../lib/i18n';
+import { buildProjectSchema } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+  project: LocalizedProject;
+  prev: LocalizedProject | null;
+  next: LocalizedProject | null;
+}
+
+const { locale, project, prev, next } = Astro.props;
+const { entry } = project;
+const t = uiText[locale].projects;
+const { Content } = await entry.render();
+const jsonLd = buildProjectSchema(project, locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${entry.data.title} — ${siteConfig.name}`}
+  description={entry.data.summary}
+  ogType="article"
+  ogImage={entry.data.coverImage}
+  ogImageAlt={`${entry.data.title} — ${entry.data.category} ${t.caseStudy.toLowerCase()} · ${siteConfig.name}`}
+  jsonLd={jsonLd}
+  minimalFooter={true}
+>
+  <article>
+    <header class="inset pt-9 pb-8">
+      <a
+        href={localizePath('/projects', locale)}
+        class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+      >
+        ← {t.allProjects}
+      </a>
+
+      <div class="mt-8 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-[family-name:var(--mono)] text-[12px] text-[var(--type-muted)]">
+        <span>{entry.data.year}</span>
+        <span>·</span>
+        <span>{entry.data.category}</span>
+        <span>·</span>
+        <span>{entry.data.role}</span>
+        {entry.data.duration && (
+          <>
+            <span>·</span>
+            <span>{entry.data.duration}</span>
+          </>
+        )}
+        {entry.data.client && (
+          <>
+            <span>·</span>
+            <span>{entry.data.client}</span>
+          </>
+        )}
+      </div>
+
+      <h1 class="mt-2 text-[clamp(34px,6vw,50px)] font-[550] leading-[1.12] tracking-[-0.04em] text-[var(--type-foreground)]">
+        {entry.data.title}
+      </h1>
+      <p class="mt-3 max-w-[600px] text-[17px] leading-[1.5] text-[var(--type-body)]">
+        {entry.data.summary}
+      </p>
+
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        {entry.data.liveUrl && (
+          <a
+            href={entry.data.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[color-mix(in_srgb,var(--ink)_5%,var(--paper))] px-3.5 py-2 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_10%,var(--paper))]"
+          >
+            <span>{t.visitLive}</span>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 7h10v10" /><path d="M7 17 17 7" />
+            </svg>
+          </a>
+        )}
+        {entry.data.repoUrl && (
+          <a
+            href={entry.data.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 border border-[var(--line)] bg-[var(--paper)] px-3.5 py-2 text-[13px] font-medium text-[var(--type-body)] transition-colors hover:bg-[var(--gutter)] hover:text-[var(--ink)]"
+          >
+            <span>{t.viewGithub}</span>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 7h10v10" /><path d="M7 17 17 7" />
+            </svg>
+          </a>
+        )}
+        <div class="flex flex-wrap gap-1.5">
+          {entry.data.tools.map((tool) => (
+            <span class="rounded border border-[var(--line)] bg-[var(--gutter)] px-2 py-1 font-[family-name:var(--mono)] text-[11px] text-[var(--type-muted)]">
+              {tool}
+            </span>
+          ))}
+        </div>
+      </div>
+    </header>
+
+    <figure class="inset">
+      <div class="work-media aspect-video overflow-hidden border border-[var(--line)]">
+        <ProjectCardVisual
+          title={entry.data.title}
+          visual={entry.data.visual}
+          accent={entry.data.accent}
+          coverImage={entry.data.coverImage}
+          coverVideo={entry.data.coverVideo}
+        />
+      </div>
+    </figure>
+
+    <div class="essay">
+      <Content />
+    </div>
+
+    <nav class="inset flex items-center justify-between gap-4 border-t border-[var(--line)] py-6 text-[14px] font-medium">
+      <div>
+        {prev && (
+          <a
+            href={localizePath(`/projects/${prev.slug}`, locale)}
+            class="text-[var(--type-body)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+          >
+            ← {prev.entry.data.title}
+          </a>
+        )}
+      </div>
+      <div>
+        {next && (
+          <a
+            href={localizePath(`/projects/${next.slug}`, locale)}
+            class="text-[var(--type-body)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4"
+          >
+            {next.entry.data.title} →
+          </a>
+        )}
+      </div>
+    </nav>
+  </article>
+</BaseLayout>

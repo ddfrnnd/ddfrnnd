@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GuestbookStrip from '../GuestbookStrip';
+import { localizePath, uiText, type Locale } from '../../lib/i18n';
+import { buildBreadcrumbSchema, buildGraph } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = uiText[locale].drawboard;
+const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+const jsonLd = buildGraph(
+  [
+    buildBreadcrumbSchema([
+      { name: homeLabel, href: localizePath('/', locale) },
+      { name: 'Drawboard', href: localizePath('/drawboard', locale) },
+      { name: t.gallery, href: localizePath('/drawboard/gallery', locale) },
+    ]),
+  ],
+  locale,
+);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t.galleryTitle}
+  description={t.galleryDescription}
+  jsonLd={jsonLd}
+  minimalFooter={true}
+>
+  <div class="inset pt-9 pb-7">
+    <div class="flex items-center justify-between gap-4">
+      <a href={localizePath('/#guestbook', locale)} class="text-[13.5px] text-[var(--type-muted)] hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
+        ← {t.galleryBackHome}
+      </a>
+      <a
+        href={localizePath('/drawboard', locale)}
+        class="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--ink)_7%,var(--paper))] px-4 py-2 text-[13.5px] font-medium text-[var(--ink)] transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_14%,var(--paper))]"
+      >
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM15 5l4 4" />
+        </svg>
+        <span>{t.galleryDrawCta}</span>
+      </a>
+    </div>
+    <h1 class="mt-5 text-[clamp(32px,5vw,42px)] font-[650] leading-[1.2] tracking-[-0.035em] text-[var(--type-foreground)]">
+      {t.galleryHeadingPrefix}{' '}
+      <em class="relative inline-block -rotate-3 font-[family-name:var(--hand)] text-[1.14em] font-semibold not-italic text-[#3457c4] dark:text-[#acc3ff]">
+        {t.galleryHeadingAccent}
+        <span class="pointer-events-none absolute inset-x-0 bottom-0 h-2.5 bg-current opacity-15" aria-hidden="true"></span>
+      </em>
+    </h1>
+    <p class="mt-2 text-[14.5px] text-[var(--type-muted)]">
+      {t.galleryIntro}
+    </p>
+  </div>
+
+  <GuestbookStrip client:load mode="grid" locale={locale} />
+</BaseLayout>
