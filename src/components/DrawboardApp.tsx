@@ -13,7 +13,12 @@ import {
   Undo2,
 } from 'lucide-react';
 import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
   INK_PALETTE,
+  MAX_ARTIST_LENGTH,
+  MAX_POINTS,
+  MAX_STROKES,
   drawPaperBackground,
   drawStroke,
   type StrokeLine,
@@ -33,8 +38,6 @@ interface DraftState {
 }
 
 const DRAFT_KEY = 'ddfrnnd-drawboard-draft';
-const MAX_STROKES = 240;
-const MAX_POINTS = 24000;
 
 function InstrumentSvg({ index, tipColor }: { index: ToolId; tipColor: string }) {
   const gradBarrel = `barrel-${index}`;
@@ -179,7 +182,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
     if (!pad) return;
     const ctx = pad.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, 1600, 1000);
+    ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     for (const line of linesRef.current) drawStroke(ctx, line);
     if (pointerRef.current) drawStroke(ctx, pointerRef.current.line);
   }, []);
@@ -337,8 +340,8 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
           setNotice(t.drawingFull);
           break;
         }
-        const x = Math.max(0, Math.min(1600, Math.round(((p.clientX - rect.left) * 1600) / rect.width)));
-        const y = Math.max(0, Math.min(1000, Math.round(((p.clientY - rect.top) * 1000) / rect.height)));
+        const x = Math.max(0, Math.min(CANVAS_WIDTH, Math.round(((p.clientX - rect.left) * CANVAS_WIDTH) / rect.width)));
+        const y = Math.max(0, Math.min(CANVAS_HEIGHT, Math.round(((p.clientY - rect.top) * CANVAS_HEIGHT) / rect.height)));
         if (line.length >= 5 && line[line.length - 2] === x && line[line.length - 1] === y) continue;
         line.push(x, y);
       }
@@ -650,15 +653,15 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
             <canvas
               ref={paperRef}
               className="paper"
-              width={1600}
-              height={1000}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
               aria-hidden="true"
             />
             <canvas
               ref={padRef}
               id="pad"
-              width={1600}
-              height={1000}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
               aria-label={t.padAria}
             />
 
@@ -836,7 +839,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
               value={artist}
               onChange={(e) => setArtist(e.target.value)}
               placeholder={t.namePlaceholder}
-              maxLength={28}
+              maxLength={MAX_ARTIST_LENGTH}
               autoComplete="off"
               aria-label={t.namePlaceholder}
             />

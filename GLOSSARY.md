@@ -35,3 +35,11 @@ _Avoid_: Config blob, bio data
 **Discovery Feed**:
 A machine-readable representation of the **Site Profile**, routes, **Project Case Study** list, and **Blog Post** archive published for crawlers, feed readers, and LLMs (`sitemap.xml`, `rss.xml`, `llms.txt`, `llms-full.txt`).
 _Avoid_: SEO endpoint, static feed
+
+**Sketch**:
+A visitor drawing saved from the Drawboard, composed of a paper preset, stroke tuples within canvas bounds, an optional artist name, and creation date.
+_Avoid_: Canvas payload, doodle row
+
+**Owner Secret**:
+A per-browser secret stored in an HttpOnly cookie and combined via HMAC with a **Sketch** ID to prove authorship for deletion without user accounts.
+_Avoid_: Session token, auth cookie
