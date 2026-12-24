@@ -1,0 +1,41 @@
+---
+title: 'Agent skills yang saya pakai untuk desain'
+summary: 'Tiga koleksi skill yang selalu saya pasang agar AI agent mendesain dengan selera, angka presisi, dan aturan jelas — bukan sekadar kira-kira.'
+date: 2026-12-20
+tags: ['Design', 'AI', 'Workflow']
+draft: false
+---
+
+Agent bekerja sangat cepat, tetapi kalau dibiarkan sendiri mereka mendesain hanya mengandalkan perasaan: easing yang kurang pas, border di tempat yang seharusnya memakai bayangan, atau jarak elemen yang hampir sejajar tapi meleset. Skill menyelesaikan masalah itu. Skill adalah paket instruksi yang mengajarkan agent cara berpikir seseorang tentang desain antarmuka, dan ada tiga koleksi yang selalu saya simpan.
+
+## userinterface-wiki — buku aturannya
+
+[userinterface-wiki](https://github.com/raphaelsalaja/userinterface-wiki) buatan Raphael Salaja adalah satu skill besar berisi 152 aturan dalam 12 kategori yang diurutkan berdasarkan dampaknya. Dimulai dari prinsip dan durasi animasi (animasi interaksi di bawah 300ms, spring untuk gestur, ease-out untuk elemen masuk), lalu animasi keluar, pseudo-element CSS, umpan balik audio, sintesis suara, ikon morphing, animasi kontainer, Laws of UX, predictive prefetching, tipografi, hingga detail visual seperti radius konsentris dan bayangan berlapis.
+
+Saya memakainya sebagai daftar cek. Saat agent menulis atau meninjau kode antarmuka, wiki ini memberi aturan konkret untuk diperiksa dan dilaporkan, bukan saran yang terlalu umum. Rasanya seperti linter khusus untuk keputusan desain.
+
+## jakubkrehel/skills — para spesialis
+
+[jakubkrehel/skills](https://github.com/jakubkrehel/skills) karya Jakub Krehel punya bentuk sebaliknya: 17 skill terpisah, satu untuk setiap bidang. `better-ui`, `better-motion`, `better-typography`, `better-colors`, `better-accessibility`, `better-layout`, dan `better-writing` masing-masing masuk sangat dalam dengan nilai yang presisi — radius, perataan optis, durasi, easing, hingga kontras. Sementara `better-interface` meninjau seluruh layar sekaligus dari semua sisi tersebut dan mengembalikan satu laporan terurut.
+
+Ada juga skill alur kerja seperti `build-design` untuk membangun UI dari file Figma atau gambar, `break` untuk menguji ketahanan komponen pada berbagai kasus ekstrem, `viewport-audit` untuk memeriksa tiap lebar layar dari ponsel hingga desktop, dan `variant` untuk menghasilkan beberapa variasi komponen agar mudah dipilih. Koleksi ini saya pakai ketika satu bagian tertentu harus benar-benar tepat, bukan sekadar mendekati.
+
+## emilkowalski/skills — urusan selera
+
+[emilkowalski/skills](https://github.com/emilkowalski/skills) dari Emil Kowalski (mantan Vercel dan Linear) berisi 22 skill yang banyak berfokus pada motion. `emil-design-eng` adalah yang utama, diikuti `animate`, `review-animations`, `improve-animations`, `find-animation-opportunities` — serta kebalikannya, `remove-animations`, untuk menghapus animasi yang memang tidak seharusnya ada. Ada juga `choreograph` untuk elemen yang bergerak bersamaan, `gestures` untuk interaksi tarik dan sheet, `apple-design` yang dirangkum dari sesi WWDC Apple, serta `learn-taste` yang mengubah koreksi desain Anda menjadi aturan di `DESIGN.md` agar agent berikutnya tidak mengulang kesalahan yang sama.
+
+Argumennya paling saya sepakati: agent tidak punya selera bawaan, tetapi selera bisa dituliskan. Skill-skill ini pada dasarnya adalah daftar kesalahan kecil yang sering dibuat agent beserta cara memperbaikinya.
+
+## Perbandingan singkat
+
+| Koleksi skill | Pembuat | Ukuran | Paling cocok untuk |
+| --- | --- | --- | --- |
+| `userinterface-wiki` | Raphael Salaja | 1 skill (152 aturan, 12 kategori) | Buku aturan UI/UX menyeluruh dan daftar cek sebelum rilis |
+| `jakubkrehel/skills` | Jakub Krehel | 17 skill disiplin & alur kerja | Nilai presisi untuk tipografi, warna, layout, aksesibilitas, dan audit layar |
+| `emilkowalski/skills` | Emil Kowalski | 22 skill motion & craft | Timing animasi, gestur, koreografi, dan mencatat selera ke `DESIGN.md` |
+
+## Bagaimana ketiganya saling melengkapi
+
+Ketiganya memang bersinggungan di urusan motion, tetapi dari sudut pandang berbeda. Wiki menetapkan batasannya, skill Jakub memberi angka pastinya, dan skill Emil menjelaskan alasannya. Dengan menggabungkan ketiganya, agent berhenti menebak-nebak dan mulai mengambil keputusan yang memang akan saya ambil sendiri — itulah inti memakai skill daripada menulis prompt yang makin panjang.
+
+Kalau baru mau mulai dari satu koleksi saja, pasang `userinterface-wiki` dulu untuk pagar aturan menyeluruh, tambahkan `jakubkrehel/skills` saat butuh token visual presisi dan audit layar, lalu lengkapi dengan `emilkowalski/skills` ketika motion dan micro-interaction mulai jadi prioritas.
