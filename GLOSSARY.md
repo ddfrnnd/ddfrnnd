@@ -27,3 +27,11 @@ _Avoid_: Default item, missing translation
 **Adjacent Pair**:
 The immediate previous and next **Localized Entry** around a detail page in its **Locale**'s display order. For a **Blog Post**, previous means newer and next means older.
 _Avoid_: Sibling, neighbor link
+
+**Site Profile**:
+The canonical identity record for the portfolio owner—name, role, contact links, disciplines, experience, and education—localized per **Locale** without duplicating structural facts.
+_Avoid_: Config blob, bio data
+
+**Discovery Feed**:
+A machine-readable representation of the **Site Profile**, routes, **Project Case Study** list, and **Blog Post** archive published for crawlers, feed readers, and LLMs (`sitemap.xml`, `rss.xml`, `llms.txt`, `llms-full.txt`).
+_Avoid_: SEO endpoint, static feed

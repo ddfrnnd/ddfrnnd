@@ -1,6 +1,15 @@
-import { siteConfig } from '../data/site';
-import { countWords, type LocalizedBlogPost, type LocalizedProject } from './content';
+import { getSocialLink, siteConfig } from '../data/site';
+import {
+  countWords,
+  getProjectsByLocale,
+  getPublishedPostsByLocale,
+  type LocalizedBlogPost,
+  type LocalizedProject,
+} from './content';
+import { buildLlmsDocument, escapeXml, resolveAbsoluteUrl } from './discovery';
 import { getSiteContent, localizePath, uiText, type Locale } from './i18n';
+
+export { escapeXml };
 
 export const PERSON_ID = `${siteConfig.url}/#person`;
 export const WEBSITE_ID = `${siteConfig.url}/#website`;
@@ -12,21 +21,7 @@ export interface BreadcrumbItem {
 }
 
 export function absoluteUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
-  const url = new URL(path, siteConfig.url);
-  if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
-    url.pathname = url.pathname.slice(0, -1);
-  }
-  return url.href;
-}
-
-export function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return resolveAbsoluteUrl(siteConfig.url, path);
 }
 
 export function safeJsonLd(data: unknown): string {
@@ -59,7 +54,7 @@ export function buildPersonSchema(locale: Locale = 'en') {
     },
     sameAs,
     knowsLanguage: ['Indonesian', 'English'],
-    knowsAbout: Array.from(new Set([...siteConfig.disciplines, ...siteConfig.stack])),
+    knowsAbout: Array.from(new Set([...content.disciplines, ...siteConfig.stack])),
     hasOccupation: {
       '@type': 'Occupation',
       name: content.role,
@@ -69,13 +64,13 @@ export function buildPersonSchema(locale: Locale = 'en') {
         name: 'Indonesia',
       },
     },
-    worksFor: siteConfig.experience
-      .filter((item) => item.company.toLowerCase() !== 'freelance')
+    worksFor: content.experience
+      .filter((item) => item.id !== 'freelance')
       .map((item) => ({
         '@type': 'Organization',
         name: item.company,
       })),
-    alumniOf: siteConfig.education.map((edu) => ({
+    alumniOf: content.education.map((edu) => ({
       '@type': 'EducationalOrganization',
       name: edu.company,
     })),
@@ -184,13 +179,20 @@ export function buildProfileFaq(
     .join(', ');
 
   const latestPost = posts[0];
+  const linkedinUrl = getSocialLink('linkedin')?.href ?? '';
+  const githubUrl = getSocialLink('github')?.href ?? '';
+  const socialContactSuffix =
+    linkedinUrl && githubUrl ? `LinkedIn (${linkedinUrl}) and GitHub (${githubUrl})` : siteConfig.url;
+  const socialContactSuffixId =
+    linkedinUrl && githubUrl ? `LinkedIn (${linkedinUrl}) dan GitHub (${githubUrl})` : siteConfig.url;
 
   if (locale === 'id') {
     const content = getSiteContent('id');
+    const university = content.education[0]?.company ?? 'Universitas Harkat Negeri';
     return [
       {
         question: `Siapa ${siteConfig.name} (${siteConfig.brand})?`,
-        answer: `${siteConfig.name} — dikenal juga sebagai ${siteConfig.brand} atau Nanda — adalah ${content.role} berbasis di ${content.location} yang menempuh studi Teknik Informatika di Universitas Harkat Negeri. Ia merancang dan membangun aplikasi web, aplikasi mobile, dan design system.`,
+        answer: `${siteConfig.name} — dikenal juga sebagai ${siteConfig.brand} atau Nanda — adalah ${content.role} berbasis di ${content.location} yang menempuh studi Teknik Informatika di ${university}. Ia merancang dan membangun aplikasi web, aplikasi mobile, dan design system.`,
       },
       {
         question: `Apa spesialisasi dan teknologi yang digunakan ${siteConfig.name}?`,
@@ -198,27 +200,28 @@ export function buildProfileFaq(
       },
       {
         question: `Proyek apa saja yang pernah dibuat ${siteConfig.name}?`,
-        answer: `Beberapa karya pilihannya adalah ${projectSummary}. Studi kasus lengkap tersedia di ${absoluteUrl('/id/projects')}.`,
+        answer: `Beberapa karya pilihannya adalah ${projectSummary}. Studi kasus lengkap tersedia di ${absoluteUrl(localizePath('/projects', 'id'))}.`,
       },
       ...(latestPost
         ? [
             {
               question: `Apa yang ditulis ${siteConfig.name} di blognya?`,
-              answer: `Ia menulis soal design engineering, UI/UX, dan alur kerja desain berbantuan AI di ${absoluteUrl('/id/blog')} — termasuk "${latestPost.entry.data.title}" (${absoluteUrl(`/id/blog/${latestPost.slug}`)}).`,
+              answer: `Ia menulis soal design engineering, UI/UX, dan alur kerja desain berbantuan AI di ${absoluteUrl(localizePath('/blog', 'id'))} — termasuk "${latestPost.entry.data.title}" (${absoluteUrl(localizePath(`/blog/${latestPost.slug}`, 'id'))}).`,
             },
           ]
         : []),
       {
         question: `Apakah ${siteConfig.name} tersedia untuk proyek dan bagaimana cara menghubunginya?`,
-        answer: `Status: ${content.availability} untuk peran design engineering, product design, serta proyek freelance web maupun mobile. Hubungi lewat email ${siteConfig.email}, lihat CV di ${absoluteUrl(siteConfig.resumeUrl)}, atau terhubung di LinkedIn (https://www.linkedin.com/in/ddfrnnd) dan GitHub (https://github.com/ddfrnnd).`,
+        answer: `Status: ${content.availability} untuk peran design engineering, product design, serta proyek freelance web maupun mobile. Hubungi lewat email ${siteConfig.email}, lihat CV di ${absoluteUrl(siteConfig.resumeUrl)}, atau terhubung di ${socialContactSuffixId}.`,
       },
     ];
   }
 
+  const universityEn = siteConfig.education[0]?.company ?? 'Harkat Negeri University';
   return [
     {
       question: `Who is ${siteConfig.name} (${siteConfig.brand})?`,
-      answer: `${siteConfig.name} — also known as ${siteConfig.brand} or Nanda — is a ${siteConfig.role} based in ${siteConfig.location} studying Informatics Engineering at Harkat Negeri University. He designs and builds web applications, mobile apps, and design systems.`,
+      answer: `${siteConfig.name} — also known as ${siteConfig.brand} or Nanda — is a ${siteConfig.role} based in ${siteConfig.location} studying Informatics Engineering at ${universityEn}. He designs and builds web applications, mobile apps, and design systems.`,
     },
     {
       question: `What does ${siteConfig.name} specialize in?`,
@@ -226,19 +229,19 @@ export function buildProfileFaq(
     },
     {
       question: `What projects has ${siteConfig.name} built?`,
-      answer: `Selected works include ${projectSummary}. Full case studies are available at ${absoluteUrl('/projects')}.`,
+      answer: `Selected works include ${projectSummary}. Full case studies are available at ${absoluteUrl(localizePath('/projects', 'en'))}.`,
     },
     ...(latestPost
       ? [
           {
             question: `What does ${siteConfig.name} write about?`,
-            answer: `He writes about design engineering, UI/UX craft, and AI-assisted design workflows at ${absoluteUrl('/blog')} — including "${latestPost.entry.data.title}" (${absoluteUrl(`/blog/${latestPost.slug}`)}).`,
+            answer: `He writes about design engineering, UI/UX craft, and AI-assisted design workflows at ${absoluteUrl(localizePath('/blog', 'en'))} — including "${latestPost.entry.data.title}" (${absoluteUrl(localizePath(`/blog/${latestPost.slug}`, 'en'))}).`,
           },
         ]
       : []),
     {
       question: `Is ${siteConfig.name} available for work, and how can you contact him?`,
-      answer: `Status: ${siteConfig.availability} for design engineering roles, product design, and freelance web or mobile projects. Contact him via email at ${siteConfig.email}, view his resume at ${absoluteUrl(siteConfig.resumeUrl)}, or connect via LinkedIn (https://www.linkedin.com/in/ddfrnnd) and GitHub (https://github.com/ddfrnnd).`,
+      answer: `Status: ${siteConfig.availability} for design engineering roles, product design, and freelance web or mobile projects. Contact him via email at ${siteConfig.email}, view his resume at ${absoluteUrl(siteConfig.resumeUrl)}, or connect via ${socialContactSuffix}.`,
     },
   ];
 }
@@ -247,7 +250,7 @@ export function buildResumeSchema(locale: Locale = 'en') {
   const path = localizePath('/resume', locale);
   const url = absoluteUrl(path);
   const t = uiText[locale];
-  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+  const homeLabel = t.nav.home;
 
   return buildGraph(
     [
@@ -281,7 +284,7 @@ export function buildCollectionSchema(opts: {
   const locale = opts.locale ?? 'en';
   const localizedPath = localizePath(opts.path, locale);
   const url = absoluteUrl(localizedPath);
-  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+  const homeLabel = uiText[locale].nav.home;
 
   return buildGraph(
     [
@@ -318,7 +321,7 @@ export function buildProjectSchema(project: LocalizedProject, locale: Locale = '
   const { slug, entry } = project;
   const path = localizePath(`/projects/${slug}`, locale);
   const url = absoluteUrl(path);
-  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+  const homeLabel = uiText[locale].nav.home;
   const projectsLabel = uiText[locale].projects.pageTitle;
   const sameAs = [entry.data.liveUrl, entry.data.repoUrl].filter(
     (value): value is string => Boolean(value),
@@ -360,7 +363,7 @@ export function buildBlogPostingSchema(post: LocalizedBlogPost, locale: Locale =
   const path = localizePath(`/blog/${slug}`, locale);
   const url = absoluteUrl(path);
   const isoDate = entry.data.date.toISOString();
-  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+  const homeLabel = uiText[locale].nav.home;
   const blogLabel = uiText[locale].blog.pageTitle;
 
   return buildGraph(
@@ -393,4 +396,58 @@ export function buildBlogPostingSchema(post: LocalizedBlogPost, locale: Locale =
     ],
     locale,
   );
+}
+
+export async function buildSiteLlms(mode: 'summary' | 'full'): Promise<string> {
+  const [projectsEn, projectsId, postsEn, postsId] = await Promise.all([
+    getProjectsByLocale('en'),
+    getProjectsByLocale('id'),
+    getPublishedPostsByLocale('en'),
+    getPublishedPostsByLocale('id'),
+  ]);
+
+  return buildLlmsDocument({
+    mode,
+    siteUrl: siteConfig.url,
+    name: siteConfig.name,
+    brand: siteConfig.brand,
+    nickname: 'Nanda',
+    pronouns: siteConfig.pronouns,
+    role: siteConfig.role,
+    location: siteConfig.location,
+    availability: siteConfig.availability,
+    description: siteConfig.description,
+    about: siteConfig.about,
+    email: siteConfig.email,
+    resumeUrl: siteConfig.resumeUrl,
+    disciplines: siteConfig.disciplines,
+    stack: siteConfig.stack,
+    experience: siteConfig.experience,
+    education: siteConfig.education,
+    socials: siteConfig.socials,
+    projects: projectsEn.map(({ slug, entry }) => ({
+      slug,
+      title: entry.data.title,
+      summary: entry.data.summary,
+      category: entry.data.category,
+      year: entry.data.year,
+      role: entry.data.role,
+      client: entry.data.client,
+      duration: entry.data.duration,
+      tools: entry.data.tools,
+      liveUrl: entry.data.liveUrl,
+      repoUrl: entry.data.repoUrl,
+      ...(mode === 'full' ? { body: entry.body } : {}),
+    })),
+    posts: postsEn.map(({ slug, entry }) => ({
+      slug,
+      title: entry.data.title,
+      summary: entry.data.summary,
+      date: entry.data.date,
+      tags: entry.data.tags,
+      ...(mode === 'full' ? { body: entry.body } : {}),
+    })),
+    faqEn: buildProfileFaq(projectsEn, postsEn, 'en'),
+    faqId: buildProfileFaq(projectsId, postsId, 'id'),
+  });
 }

@@ -10,7 +10,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = uiText[locale].drawboard;
-const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+const homeLabel = uiText[locale].nav.home;
 const jsonLd = buildGraph(
   [
     buildBreadcrumbSchema([

@@ -17,7 +17,7 @@ const canonicalUrl = absoluteUrl(path);
 const enUrl = absoluteUrl('/drawboard');
 const idUrl = absoluteUrl('/id/drawboard');
 const ogImage = absoluteUrl(DEFAULT_OG_IMAGE);
-const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+const homeLabel = uiText[locale].nav.home;
 const jsonLd = buildGraph(
   [
     {

@@ -1,53 +1,43 @@
 import { siteConfig, type ExperienceItem } from '../data/site';
+import {
+  DEFAULT_LOCALE,
+  getLocaleFromPath,
+  localizePath,
+  overlayLocalizedItems,
+  stripLocalePrefix,
+  switchLocalePath,
+  type Locale,
+} from './discovery';
 
-export type Locale = 'en' | 'id';
+export {
+  DEFAULT_LOCALE,
+  getLocaleFromPath,
+  localizePath,
+  stripLocalePrefix,
+  switchLocalePath,
+  type Locale,
+};
 
-export const DEFAULT_LOCALE: Locale = 'en';
+const ID_EXPERIENCE_OVERRIDES: Record<string, Partial<Omit<ExperienceItem, 'id'>>> = {
+  'can-creative': {
+    role: 'Magang UI/UX Designer • Semarang, Jawa Tengah',
+  },
+  freelance: {
+    role: 'Desain UI/UX & aplikasi mobile • Remote',
+    period: '2023 – Sekarang',
+  },
+};
 
-export function getLocaleFromPath(pathname: string): Locale {
-  return pathname === '/id' || pathname.startsWith('/id/') ? 'id' : 'en';
-}
-
-export function stripLocalePrefix(pathname: string): string {
-  if (pathname === '/id' || pathname === '/id/') return '/';
-  if (pathname.startsWith('/id/')) return pathname.slice(3) || '/';
-  return pathname || '/';
-}
-
-/**
- * Localize an internal path for the given locale while leaving external URLs,
- * mailto links, and static asset paths (like /resume.pdf) untouched.
- */
-export function localizePath(path: string, locale: Locale): string {
-  if (!path) return locale === 'id' ? '/id' : '/';
-  if (/^(https?:|mailto:|tel:|#)/i.test(path)) return path;
-  if (/\.[a-z0-9]+$/i.test(path.split(/[?#]/)[0] ?? '')) return path;
-
-  const hashIdx = path.indexOf('#');
-  const queryIdx = path.indexOf('?');
-  const splitIdx =
-    hashIdx === -1 ? queryIdx : queryIdx === -1 ? hashIdx : Math.min(hashIdx, queryIdx);
-
-  const rawPathname = splitIdx === -1 ? path : path.slice(0, splitIdx);
-  const suffix = splitIdx === -1 ? '' : path.slice(splitIdx);
-
-  const base = stripLocalePrefix(rawPathname || '/');
-  const normalizedBase = base.length > 1 && base.endsWith('/') ? base.slice(0, -1) : base;
-
-  if (locale === 'en') {
-    return `${normalizedBase}${suffix}`;
-  }
-
-  if (normalizedBase === '/') {
-    return `/id${suffix}`;
-  }
-
-  return `/id${normalizedBase}${suffix}`;
-}
-
-export function switchLocalePath(pathname: string, target: Locale): string {
-  return localizePath(stripLocalePrefix(pathname), target);
-}
+const ID_EDUCATION_OVERRIDES: Record<string, Partial<Omit<ExperienceItem, 'id'>>> = {
+  'harkat-negeri': {
+    company: 'Universitas Harkat Negeri',
+    role: 'Teknik Informatika',
+    period: '2023 – Sekarang',
+  },
+  'sma-n-02-brebes': {
+    role: 'IPA',
+  },
+};
 
 export interface LocalizedSiteContent {
   role: string;
@@ -108,43 +98,15 @@ export function getSiteContent(locale: Locale): LocalizedSiteContent {
       'Frontend Engineering',
       'Prototyping',
     ],
-    experience: [
-      {
-        company: 'Can Creative',
-        role: 'Magang UI/UX Designer • Semarang, Jawa Tengah',
-        period: 'Jul – Nov 2026',
-        logo: '/images/logos/can-creative.webp',
-        accent: '#ffffff',
-      },
-      {
-        company: 'Freelance',
-        role: 'Desain UI/UX & aplikasi mobile • Remote',
-        period: '2023 – Sekarang',
-        useBrandMark: true,
-        accent: '#141414',
-      },
-    ],
-    education: [
-      {
-        company: 'Universitas Harkat Negeri',
-        role: 'Teknik Informatika',
-        period: '2023 – Sekarang',
-        logo: '/images/logos/logo-harkat.webp',
-        accent: '#7a1f2b',
-      },
-      {
-        company: 'SMA N 02 Brebes',
-        role: 'IPA',
-        period: '2020 – 2023',
-        logo: '/images/logos/logo-smanda.webp',
-      },
-    ],
+    experience: overlayLocalizedItems(siteConfig.experience, ID_EXPERIENCE_OVERRIDES),
+    education: overlayLocalizedItems(siteConfig.education, ID_EDUCATION_OVERRIDES),
   };
 }
 
 export const uiText = {
   en: {
     nav: {
+      home: 'Home',
       about: 'About',
       projects: 'Projects',
       experience: 'Experience',
@@ -311,6 +273,7 @@ export const uiText = {
   },
   id: {
     nav: {
+      home: 'Beranda',
       about: 'Tentang',
       projects: 'Proyek',
       experience: 'Pengalaman',

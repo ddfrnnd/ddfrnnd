@@ -5,6 +5,7 @@ export interface SocialLink {
 }
 
 export interface ExperienceItem {
+  id: string;
   company: string;
   role: string;
   period: string;
@@ -75,6 +76,7 @@ export const siteConfig = {
   ],
   experience: [
     {
+      id: 'can-creative',
       company: 'Can Creative',
       role: 'UI/UX Designer Intern • Semarang, Central Java',
       period: 'Jul – Nov 2026',
@@ -82,6 +84,7 @@ export const siteConfig = {
       accent: '#ffffff',
     },
     {
+      id: 'freelance',
       company: 'Freelance',
       role: 'UI/UX & mobile design • Remote',
       period: '2023 – Present',
@@ -91,6 +94,7 @@ export const siteConfig = {
   ] as ExperienceItem[],
   education: [
     {
+      id: 'harkat-negeri',
       company: 'Harkat Negeri University',
       role: 'Informatics Engineering',
       period: '2023 – Present',
@@ -98,6 +102,7 @@ export const siteConfig = {
       accent: '#7a1f2b',
     },
     {
+      id: 'sma-n-02-brebes',
       company: 'SMA N 02 Brebes',
       role: 'Natural Sciences',
       period: '2020 – 2023',
@@ -105,3 +110,7 @@ export const siteConfig = {
     },
   ] as ExperienceItem[],
 };
+
+export function getSocialLink(icon: SocialLink['icon']): SocialLink | undefined {
+  return siteConfig.socials.find((social) => social.icon === icon);
+}

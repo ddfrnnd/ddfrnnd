@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { siteConfig } from '../data/site';
 import { getProjectsByLocale, getPublishedPostsByLocale } from '../lib/content';
+import { SITE_ROUTES } from '../lib/discovery';
 import {
   getLocaleFromPath,
   getSiteContent,
@@ -65,11 +66,14 @@ const robotsContent = noindex
 const projects = await getProjectsByLocale(locale);
 const posts = await getPublishedPostsByLocale(locale);
 
+const routeById = new Map(SITE_ROUTES.map((route) => [route.id, route.basePath]));
+const routePath = (id: (typeof SITE_ROUTES)[number]['id']) => routeById.get(id) ?? '/';
+
 const searchEntries = [
   { label: t.search.entries.about, href: localizePath('/#about', locale) },
   { label: t.search.entries.contact, href: localizePath('/#contact', locale) },
   { label: t.search.entries.projects, href: localizePath('/#projects', locale) },
-  { label: t.search.entries.blog, href: localizePath('/blog', locale) },
+  { label: t.search.entries.blog, href: localizePath(routePath('blog'), locale) },
   { label: t.search.entries.experience, href: localizePath('/#experience', locale) },
   { label: t.search.entries.education, href: localizePath('/#education', locale) },
   { label: t.search.entries.resume, href: siteConfig.resumeUrl },
@@ -82,9 +86,9 @@ const searchEntries = [
     label: `${entry.data.title} · ${t.search.entries.blogSuffix}`,
     href: localizePath(`/blog/${slug}`, locale),
   })),
-  { label: t.search.entries.allProjects, href: localizePath('/projects', locale) },
-  { label: t.search.entries.leaveDrawing, href: localizePath('/drawboard', locale) },
-  { label: t.search.entries.sketchGallery, href: localizePath('/drawboard/gallery', locale) },
+  { label: t.search.entries.allProjects, href: localizePath(routePath('projects'), locale) },
+  { label: t.search.entries.leaveDrawing, href: localizePath(routePath('drawboard'), locale) },
+  { label: t.search.entries.sketchGallery, href: localizePath(routePath('drawboard-gallery'), locale) },
 ];
 ---
 

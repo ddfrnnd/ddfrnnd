@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { siteConfig } from '../../data/site';
+import { getSocialLink, siteConfig } from '../../data/site';
 import { getProjectsByLocale } from '../../lib/content';
 import { getSiteContent, localizePath, uiText, type Locale } from '../../lib/i18n';
 import { buildResumeSchema } from '../../lib/seo';
@@ -14,6 +14,12 @@ const content = getSiteContent(locale);
 const t = uiText[locale].resume;
 const projects = await getProjectsByLocale(locale);
 const jsonLd = buildResumeSchema(locale);
+const siteHost = new URL(siteConfig.url).host;
+const resumeSocials = [getSocialLink('github'), getSocialLink('linkedin')].filter(
+  (item): item is NonNullable<typeof item> => Boolean(item),
+);
+const formatSocialDisplay = (href: string) =>
+  href.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 ---
 
 <BaseLayout
@@ -56,16 +62,16 @@ const jsonLd = buildResumeSchema(locale);
         </a>
         <span>·</span>
         <a href={siteConfig.url} class="hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
-          ddfrnnd.cv
+          {siteHost}
         </a>
-        <span>·</span>
-        <a href="https://github.com/ddfrnnd" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
-          github.com/ddfrnnd
-        </a>
-        <span>·</span>
-        <a href="https://www.linkedin.com/in/ddfrnnd" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
-          linkedin.com/in/ddfrnnd
-        </a>
+        {resumeSocials.map((social) => (
+          <>
+            <span>·</span>
+            <a href={social.href} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink)] hover:underline hover:underline-offset-4">
+              {formatSocialDisplay(social.href)}
+            </a>
+          </>
+        ))}
       </div>
     </header>
 
