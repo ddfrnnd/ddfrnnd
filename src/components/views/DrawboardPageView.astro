@@ -1,10 +1,9 @@
 ---
-import '../../styles/global.css';
 import '../../styles/drawboard.css';
+import DocumentShell from '../../layouts/DocumentShell.astro';
 import DrawboardApp from '../DrawboardApp';
-import { siteConfig } from '../../data/site';
 import { localizePath, uiText, type Locale } from '../../lib/i18n';
-import { DEFAULT_OG_IMAGE, absoluteUrl, buildBreadcrumbSchema, buildGraph, safeJsonLd } from '../../lib/seo';
+import { PERSON_ID, absoluteUrl, buildBreadcrumbSchema, buildGraph } from '../../lib/seo';
 
 interface Props {
   locale: Locale;
@@ -14,9 +13,6 @@ const { locale } = Astro.props;
 const t = uiText[locale].drawboard;
 const path = localizePath('/drawboard', locale);
 const canonicalUrl = absoluteUrl(path);
-const enUrl = absoluteUrl('/drawboard');
-const idUrl = absoluteUrl('/id/drawboard');
-const ogImage = absoluteUrl(DEFAULT_OG_IMAGE);
 const homeLabel = uiText[locale].nav.home;
 const jsonLd = buildGraph(
   [
@@ -29,7 +25,7 @@ const jsonLd = buildGraph(
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Any',
       inLanguage: locale,
-      author: { '@id': `${siteConfig.url}/#person` },
+      author: { '@id': PERSON_ID },
     },
     buildBreadcrumbSchema([
       { name: homeLabel, href: localizePath('/', locale) },
@@ -40,61 +36,15 @@ const jsonLd = buildGraph(
 );
 ---
 
-<!doctype html>
-<html lang={locale} data-theme="light" class="drawboard-page">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{t.pageTitle}</title>
-    <meta name="description" content={t.pageDescription} />
-    <meta name="author" content={siteConfig.name} />
-    <meta name="robots" content="index, follow" />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="id" href={idUrl} />
-    <link rel="alternate" hreflang="x-default" href={enUrl} />
-    <link rel="alternate" type="text/plain" title="LLM Context" href={absoluteUrl('/llms.txt')} />
-    <meta property="og:site_name" content={siteConfig.name} />
-    <meta property="og:locale" content={locale === 'id' ? 'id_ID' : 'en_US'} />
-    <meta property="og:locale:alternate" content={locale === 'id' ? 'en_US' : 'id_ID'} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:title" content={t.pageTitle} />
-    <meta property="og:description" content={t.pageDescription} />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:image:alt" content={t.pageTitle} />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content={t.pageTitle} />
-    <meta name="twitter:description" content={t.pageDescription} />
-    <meta name="twitter:image" content={ogImage} />
-    <script is:inline type="application/ld+json" set:html={safeJsonLd(jsonLd)} />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48" />
-    <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
-    <link rel="icon" href="/favicon-192x192.png" type="image/png" sizes="192x192" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-    <style>@view-transition{navigation:auto}</style>
-    <script is:inline>
-      try {
-        if (localStorage.getItem('portfolio-theme') === 'dark') {
-          document.documentElement.dataset.theme = 'dark';
-          document.documentElement.classList.add('dark');
-        }
-      } catch {}
-      document.documentElement.classList.add('theme-instant');
-      addEventListener('load', () =>
-        requestAnimationFrame(() => document.documentElement.classList.remove('theme-instant'))
-      );
-    </script>
-    <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/caveat.woff2" as="font" type="font/woff2" crossorigin />
-  </head>
-  <body>
-    <DrawboardApp client:load locale={locale} />
-    <script>
-      import { attachMicroInteractions } from '../../lib/micro-interactions';
-      attachMicroInteractions();
-    </script>
-  </body>
-</html>
+<DocumentShell
+  locale={locale}
+  title={t.pageTitle}
+  description={t.pageDescription}
+  ogImageAlt={t.pageTitle}
+  jsonLd={jsonLd}
+  htmlClass="drawboard-page"
+  preloadMonoFont={false}
+>
+  <link slot="head" rel="preload" href="/fonts/caveat.woff2" as="font" type="font/woff2" crossorigin />
+  <DrawboardApp client:load locale={locale} />
+</DocumentShell>

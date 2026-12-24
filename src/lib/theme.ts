@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from '../data/site';
 import { symbiote } from './symbiote/symbiote.js';
 
 export function attachTheme(
@@ -6,7 +7,7 @@ export function attachTheme(
 ) {
   const root = document.documentElement;
   return symbiote(button, {
-    storageKey: 'portfolio-theme',
+    storageKey: STORAGE_KEYS.theme,
     darkClass: 'dark',
     createWash: makeWash,
     onApply(dark: boolean) {

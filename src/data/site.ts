@@ -111,6 +111,11 @@ export const siteConfig = {
   ] as ExperienceItem[],
 };
 
+export const STORAGE_KEYS = {
+  theme: 'portfolio-theme',
+  locale: 'portfolio-locale',
+} as const;
+
 export function getSocialLink(icon: SocialLink['icon']): SocialLink | undefined {
   return siteConfig.socials.find((social) => social.icon === icon);
 }
