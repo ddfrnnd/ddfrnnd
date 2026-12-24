@@ -1,16 +1,16 @@
 import type { APIRoute } from 'astro';
 import { siteConfig } from '../data/site';
-import { getPublishedPosts } from '../lib/blog';
+import { getPublishedPostsByLocale } from '../lib/blog';
 import { absoluteUrl, escapeXml } from '../lib/seo';
 
 export const GET: APIRoute = async () => {
-  const posts = await getPublishedPosts();
+  const posts = await getPublishedPostsByLocale('en');
   const feedUrl = absoluteUrl('/rss.xml');
-  const lastBuildDate = posts[0]?.data.date.toUTCString() ?? new Date().toUTCString();
+  const lastBuildDate = posts[0]?.entry.data.date.toUTCString() ?? new Date().toUTCString();
 
   const items = posts
-    .map((post) => {
-      const postUrl = absoluteUrl(`/blog/${post.slug}`);
+    .map(({ slug, entry: post }) => {
+      const postUrl = absoluteUrl(`/blog/${slug}`);
       const categories = post.data.tags
         .map((tag) => `      <category>${escapeXml(tag)}</category>`)
         .join('\n');

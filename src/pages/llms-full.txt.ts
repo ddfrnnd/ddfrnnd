@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
 import { siteConfig } from '../data/site';
-import { getPublishedPosts } from '../lib/blog';
+import { getPublishedPostsByLocale } from '../lib/blog';
+import { getProjectsByLocale } from '../lib/content';
 import { absoluteUrl, buildProfileFaq } from '../lib/seo';
 
 export const GET: APIRoute = async () => {
-  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-  const posts = await getPublishedPosts();
+  const projectsEn = await getProjectsByLocale('en');
+  const projectsId = await getProjectsByLocale('id');
+  const postsEn = await getPublishedPostsByLocale('en');
+  const postsId = await getPublishedPostsByLocale('id');
 
   const lines: string[] = [
     `# ${siteConfig.name} (${siteConfig.brand}) — Full Portfolio Context`,
@@ -22,6 +24,7 @@ export const GET: APIRoute = async () => {
     `- Role: ${siteConfig.role}`,
     `- Location: ${siteConfig.location}`,
     `- Availability: ${siteConfig.availability}`,
+    `- Languages: English (${siteConfig.url}/), Bahasa Indonesia (${absoluteUrl('/id')})`,
     `- Email: ${siteConfig.email}`,
     `- Website: ${siteConfig.url}/`,
     `- Resume: ${absoluteUrl(siteConfig.resumeUrl)}`,
@@ -46,19 +49,23 @@ export const GET: APIRoute = async () => {
       .filter((s) => s.href.startsWith('http'))
       .map((s) => `- ${s.label}: ${s.href}`),
     '',
-    '### Frequently Asked Questions',
+    '### Frequently Asked Questions (EN)',
     '',
-    ...buildProfileFaq(projects, posts).flatMap((item) => [`**${item.question}**`, item.answer, '']),
+    ...buildProfileFaq(projectsEn, postsEn, 'en').flatMap((item) => [`**${item.question}**`, item.answer, '']),
+    '### Pertanyaan Umum (ID)',
+    '',
+    ...buildProfileFaq(projectsId, postsId, 'id').flatMap((item) => [`**${item.question}**`, item.answer, '']),
     '---',
     '',
-    '## Project Case Studies',
+    '## Project Case Studies (English)',
     '',
   ];
 
-  for (const project of projects) {
+  for (const { slug, entry: project } of projectsEn) {
     lines.push(`### ${project.data.title}`);
     lines.push('');
-    lines.push(`- URL: ${absoluteUrl(`/projects/${project.slug}`)}`);
+    lines.push(`- URL (EN): ${absoluteUrl(`/projects/${slug}`)}`);
+    lines.push(`- URL (ID): ${absoluteUrl(`/id/projects/${slug}`)}`);
     lines.push(`- Summary: ${project.data.summary}`);
     lines.push(`- Category: ${project.data.category}`);
     lines.push(`- Year: ${project.data.year}`);
@@ -75,13 +82,14 @@ export const GET: APIRoute = async () => {
     lines.push('');
   }
 
-  lines.push('## Published Blog Posts');
+  lines.push('## Published Blog Posts (English)');
   lines.push('');
 
-  for (const post of posts) {
+  for (const { slug, entry: post } of postsEn) {
     lines.push(`### ${post.data.title}`);
     lines.push('');
-    lines.push(`- URL: ${absoluteUrl(`/blog/${post.slug}`)}`);
+    lines.push(`- URL (EN): ${absoluteUrl(`/blog/${slug}`)}`);
+    lines.push(`- URL (ID): ${absoluteUrl(`/id/blog/${slug}`)}`);
     lines.push(`- Published: ${post.data.date.toISOString().split('T')[0]}`);
     lines.push(`- Summary: ${post.data.summary}`);
     if (post.data.tags.length > 0) lines.push(`- Tags: ${post.data.tags.join(', ')}`);

@@ -1,25 +1,27 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
 import { siteConfig } from '../data/site';
-import { getPublishedPosts } from '../lib/blog';
+import { getPublishedPostsByLocale } from '../lib/blog';
+import { getProjectsByLocale } from '../lib/content';
 import { absoluteUrl, buildProfileFaq } from '../lib/seo';
 
 export const GET: APIRoute = async () => {
-  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-  const posts = await getPublishedPosts();
+  const projectsEn = await getProjectsByLocale('en');
+  const projectsId = await getProjectsByLocale('id');
+  const postsEn = await getPublishedPostsByLocale('en');
+  const postsId = await getPublishedPostsByLocale('id');
 
   const socialLines = siteConfig.socials
     .filter((s) => s.href.startsWith('http'))
     .map((s) => `- [${s.label}](${s.href})`);
 
-  const projectLines = projects.map(
-    (p) =>
-      `- [${p.data.title}](${absoluteUrl(`/projects/${p.slug}`)}): ${p.data.summary} (${p.data.category}, ${p.data.year}, ${p.data.tools.join(', ')})`,
+  const projectLines = projectsEn.map(
+    ({ slug, entry: p }) =>
+      `- [${p.data.title}](${absoluteUrl(`/projects/${slug}`)}) ([ID](${absoluteUrl(`/id/projects/${slug}`)})): ${p.data.summary} (${p.data.category}, ${p.data.year}, ${p.data.tools.join(', ')})`,
   );
 
-  const postLines = posts.map(
-    (post) =>
-      `- [${post.data.title}](${absoluteUrl(`/blog/${post.slug}`)}): ${post.data.summary} (${post.data.date.toISOString().split('T')[0]})`,
+  const postLines = postsEn.map(
+    ({ slug, entry: post }) =>
+      `- [${post.data.title}](${absoluteUrl(`/blog/${slug}`)}) ([ID](${absoluteUrl(`/id/blog/${slug}`)})): ${post.data.summary} (${post.data.date.toISOString().split('T')[0]})`,
   );
 
   const experienceLines = siteConfig.experience.map(
@@ -30,7 +32,14 @@ export const GET: APIRoute = async () => {
     (edu) => `- ${edu.company} — ${edu.role} (${edu.period})`,
   );
 
-  const faqLines = buildProfileFaq(projects, posts).flatMap((item) => [
+  const faqEnLines = buildProfileFaq(projectsEn, postsEn, 'en').flatMap((item) => [
+    `### ${item.question}`,
+    '',
+    item.answer,
+    '',
+  ]);
+
+  const faqIdLines = buildProfileFaq(projectsId, postsId, 'id').flatMap((item) => [
     `### ${item.question}`,
     '',
     item.answer,
@@ -42,9 +51,10 @@ export const GET: APIRoute = async () => {
     '',
     `> ${siteConfig.description}`,
     '',
-    `Also known as **Nanda**. ${siteConfig.name} is a ${siteConfig.role} based in ${siteConfig.location}. Status: ${siteConfig.availability}.`,
+    `Also known as **Nanda**. ${siteConfig.name} is a ${siteConfig.role} based in ${siteConfig.location}. Status: ${siteConfig.availability}. Available in English (${siteConfig.url}/) and Bahasa Indonesia (${absoluteUrl('/id')}).`,
     '',
-    `- Website: ${siteConfig.url}/`,
+    `- Website (EN): ${siteConfig.url}/`,
+    `- Website (ID): ${absoluteUrl('/id')}`,
     `- Email: ${siteConfig.email}`,
     `- Resume PDF: ${absoluteUrl(siteConfig.resumeUrl)}`,
     `- Disciplines: ${siteConfig.disciplines.join(', ')}`,
@@ -68,21 +78,24 @@ export const GET: APIRoute = async () => {
     '',
     '## Pages',
     '',
-    `- [Home](${absoluteUrl('/')}): Profile, featured projects, experience, education, writing, and guestbook`,
-    `- [Projects](${absoluteUrl('/projects')}): All case studies with category filtering`,
-    `- [Blog](${absoluteUrl('/blog')}): Articles on design engineering, UI/UX, and frontend craft`,
-    `- [Resume](${absoluteUrl('/resume')}): Web version of resume`,
-    `- [Drawboard](${absoluteUrl('/drawboard')}): Interactive visitor sketch guestbook`,
-    `- [Sketch Gallery](${absoluteUrl('/drawboard/gallery')}): Gallery of visitor drawings`,
+    `- [Home (EN)](${absoluteUrl('/')}) / [Beranda (ID)](${absoluteUrl('/id')}): Profile, featured projects, experience, education, writing, and guestbook`,
+    `- [Projects (EN)](${absoluteUrl('/projects')}) / [Proyek (ID)](${absoluteUrl('/id/projects')}): All case studies with category filtering`,
+    `- [Blog (EN)](${absoluteUrl('/blog')}) / [Blog (ID)](${absoluteUrl('/id/blog')}): Articles on design engineering, UI/UX, and frontend craft`,
+    `- [Resume (EN)](${absoluteUrl('/resume')}) / [Resume (ID)](${absoluteUrl('/id/resume')}): Web version of resume`,
+    `- [Drawboard (EN)](${absoluteUrl('/drawboard')}) / [Drawboard (ID)](${absoluteUrl('/id/drawboard')}): Interactive visitor sketch guestbook`,
+    `- [Sketch Gallery (EN)](${absoluteUrl('/drawboard/gallery')}) / [Galeri Sketsa (ID)](${absoluteUrl('/id/drawboard/gallery')}): Gallery of visitor drawings`,
     `- [RSS Feed](${absoluteUrl('/rss.xml')}): Syndication feed for blog posts`,
     '',
     '## Profiles',
     '',
     ...socialLines,
     '',
-    '## Frequently Asked Questions',
+    '## Frequently Asked Questions (English)',
     '',
-    ...faqLines,
+    ...faqEnLines,
+    '## Pertanyaan Umum (Bahasa Indonesia)',
+    '',
+    ...faqIdLines,
     '## Full Context',
     '',
     `- [llms-full.txt](${absoluteUrl('/llms-full.txt')}): Complete markdown content of all project case studies and published blog posts`,
