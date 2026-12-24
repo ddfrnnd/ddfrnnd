@@ -1,6 +1,7 @@
-import type { CollectionEntry } from 'astro:content';
 import { siteConfig } from '../data/site';
-import type { BlogPost } from './blog';
+import type { LocalizedBlogPost } from './blog';
+import type { LocalizedProject } from './content';
+import { getSiteContent, localizePath, uiText, type Locale } from './i18n';
 
 export const PERSON_ID = `${siteConfig.url}/#person`;
 export const WEBSITE_ID = `${siteConfig.url}/#website`;
@@ -41,20 +42,21 @@ export function countWords(markdown: string): number {
   return plain.trim().split(/\s+/).filter(Boolean).length;
 }
 
-export function buildPersonSchema() {
+export function buildPersonSchema(locale: Locale = 'en') {
+  const content = getSiteContent(locale);
   const sameAs = siteConfig.socials
     .filter((s) => s.href.startsWith('http'))
     .map((s) => s.href);
 
-  const city = siteConfig.location.split(',')[0]?.trim() || siteConfig.location;
+  const city = content.location.split(',')[0]?.trim() || content.location;
 
   return {
     '@type': 'Person',
     '@id': PERSON_ID,
     name: siteConfig.name,
     alternateName: [siteConfig.brand, 'Nanda'],
-    jobTitle: siteConfig.role,
-    description: siteConfig.description,
+    jobTitle: content.role,
+    description: content.description,
     url: `${siteConfig.url}/`,
     image: absoluteUrl(siteConfig.avatar),
     email: `mailto:${siteConfig.email}`,
@@ -69,8 +71,8 @@ export function buildPersonSchema() {
     knowsAbout: Array.from(new Set([...siteConfig.disciplines, ...siteConfig.stack])),
     hasOccupation: {
       '@type': 'Occupation',
-      name: siteConfig.role,
-      skills: siteConfig.disciplines.join(', '),
+      name: content.role,
+      skills: content.disciplines.join(', '),
       occupationLocation: {
         '@type': 'Country',
         name: 'Indonesia',
@@ -89,15 +91,16 @@ export function buildPersonSchema() {
   };
 }
 
-export function buildWebSiteSchema() {
+export function buildWebSiteSchema(locale: Locale = 'en') {
+  const content = getSiteContent(locale);
   return {
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
     url: `${siteConfig.url}/`,
     name: `${siteConfig.name} (${siteConfig.brand})`,
     alternateName: siteConfig.brand,
-    description: siteConfig.description,
-    inLanguage: 'en',
+    description: content.description,
+    inLanguage: ['en', 'id'],
     publisher: { '@id': PERSON_ID },
   };
 }
@@ -114,50 +117,65 @@ export function buildBreadcrumbSchema(items: BreadcrumbItem[]) {
   };
 }
 
-export function buildGraph(extraNodes: Record<string, unknown>[] = []) {
+export function buildGraph(extraNodes: Record<string, unknown>[] = [], locale: Locale = 'en') {
   return {
     '@context': 'https://schema.org',
-    '@graph': [buildWebSiteSchema(), buildPersonSchema(), ...extraNodes],
+    '@graph': [buildWebSiteSchema(locale), buildPersonSchema(locale), ...extraNodes],
   };
 }
 
 export function buildHomeSchema(
-  projects: CollectionEntry<'projects'>[] = [],
-  posts: BlogPost[] = [],
+  projects: LocalizedProject[] = [],
+  posts: LocalizedBlogPost[] = [],
+  locale: Locale = 'en',
 ) {
+  const content = getSiteContent(locale);
+  const homeUrl = absoluteUrl(localizePath('/', locale));
+
   const hasPart: Record<string, unknown>[] = [
-    ...projects.map((p) => ({
-      '@type': 'CreativeWork',
-      '@id': `${absoluteUrl(`/projects/${p.slug}`)}#work`,
-      name: p.data.title,
-      description: p.data.summary,
-      url: absoluteUrl(`/projects/${p.slug}`),
-      author: { '@id': PERSON_ID },
-    })),
-    ...posts.map((post) => ({
-      '@type': 'BlogPosting',
-      '@id': `${absoluteUrl(`/blog/${post.slug}`)}#article`,
-      headline: post.data.title,
-      description: post.data.summary,
-      datePublished: post.data.date.toISOString(),
-      url: absoluteUrl(`/blog/${post.slug}`),
-      author: { '@id': PERSON_ID },
-    })),
+    ...projects.map(({ slug, entry }) => {
+      const url = absoluteUrl(localizePath(`/projects/${slug}`, locale));
+      return {
+        '@type': 'CreativeWork',
+        '@id': `${url}#work`,
+        name: entry.data.title,
+        description: entry.data.summary,
+        url,
+        inLanguage: locale,
+        author: { '@id': PERSON_ID },
+      };
+    }),
+    ...posts.map(({ slug, entry }) => {
+      const url = absoluteUrl(localizePath(`/blog/${slug}`, locale));
+      return {
+        '@type': 'BlogPosting',
+        '@id': `${url}#article`,
+        headline: entry.data.title,
+        description: entry.data.summary,
+        datePublished: entry.data.date.toISOString(),
+        url,
+        inLanguage: locale,
+        author: { '@id': PERSON_ID },
+      };
+    }),
   ];
 
-  return buildGraph([
-    {
-      '@type': 'ProfilePage',
-      '@id': `${siteConfig.url}/#profile`,
-      url: `${siteConfig.url}/`,
-      name: `${siteConfig.name} — ${siteConfig.role}`,
-      description: siteConfig.description,
-      isPartOf: { '@id': WEBSITE_ID },
-      mainEntity: { '@id': PERSON_ID },
-      ...(hasPart.length > 0 ? { hasPart } : {}),
-      inLanguage: 'en',
-    },
-  ]);
+  return buildGraph(
+    [
+      {
+        '@type': 'ProfilePage',
+        '@id': `${homeUrl}#profile`,
+        url: homeUrl,
+        name: `${siteConfig.name} — ${content.role}`,
+        description: content.description,
+        isPartOf: { '@id': WEBSITE_ID },
+        mainEntity: { '@id': PERSON_ID },
+        ...(hasPart.length > 0 ? { hasPart } : {}),
+        inLanguage: locale,
+      },
+    ],
+    locale,
+  );
 }
 
 export interface FaqEntry {
@@ -166,14 +184,45 @@ export interface FaqEntry {
 }
 
 export function buildProfileFaq(
-  projects: CollectionEntry<'projects'>[],
-  posts: BlogPost[],
+  projects: LocalizedProject[],
+  posts: LocalizedBlogPost[],
+  locale: Locale = 'en',
 ): FaqEntry[] {
   const projectSummary = projects
-    .map((p) => `${p.data.title} (${p.data.category}, ${p.data.year})`)
+    .map(({ entry }) => `${entry.data.title} (${entry.data.category}, ${entry.data.year})`)
     .join(', ');
 
   const latestPost = posts[0];
+
+  if (locale === 'id') {
+    const content = getSiteContent('id');
+    return [
+      {
+        question: `Siapa ${siteConfig.name} (${siteConfig.brand})?`,
+        answer: `${siteConfig.name} — dikenal juga sebagai ${siteConfig.brand} atau Nanda — adalah ${content.role} berbasis di ${content.location} yang menempuh studi Teknik Informatika di Universitas Harkat Negeri. Ia merancang dan membangun aplikasi web, aplikasi mobile, dan design system.`,
+      },
+      {
+        question: `Apa spesialisasi dan teknologi yang digunakan ${siteConfig.name}?`,
+        answer: `Fokus utamanya meliputi ${content.disciplines.join(', ')}. Alat dan teknologi utamanya antara lain ${siteConfig.stack.join(', ')}.`,
+      },
+      {
+        question: `Proyek apa saja yang pernah dibuat ${siteConfig.name}?`,
+        answer: `Beberapa karya pilihannya adalah ${projectSummary}. Studi kasus lengkap tersedia di ${absoluteUrl('/id/projects')}.`,
+      },
+      ...(latestPost
+        ? [
+            {
+              question: `Apa yang ditulis ${siteConfig.name} di blognya?`,
+              answer: `Ia menulis soal design engineering, UI/UX, dan alur kerja desain berbantuan AI di ${absoluteUrl('/id/blog')} — termasuk "${latestPost.entry.data.title}" (${absoluteUrl(`/id/blog/${latestPost.slug}`)}).`,
+            },
+          ]
+        : []),
+      {
+        question: `Apakah ${siteConfig.name} tersedia untuk proyek dan bagaimana cara menghubunginya?`,
+        answer: `Status: ${content.availability} untuk peran design engineering, product design, serta proyek freelance web maupun mobile. Hubungi lewat email ${siteConfig.email}, lihat CV di ${absoluteUrl(siteConfig.resumeUrl)}, atau terhubung di LinkedIn (https://www.linkedin.com/in/ddfrnnd) dan GitHub (https://github.com/ddfrnnd).`,
+      },
+    ];
+  }
 
   return [
     {
@@ -192,7 +241,7 @@ export function buildProfileFaq(
       ? [
           {
             question: `What does ${siteConfig.name} write about?`,
-            answer: `He writes about design engineering, UI/UX craft, and AI-assisted design workflows at ${absoluteUrl('/blog')} — including "${latestPost.data.title}" (${absoluteUrl(`/blog/${latestPost.slug}`)}).`,
+            answer: `He writes about design engineering, UI/UX craft, and AI-assisted design workflows at ${absoluteUrl('/blog')} — including "${latestPost.entry.data.title}" (${absoluteUrl(`/blog/${latestPost.slug}`)}).`,
           },
         ]
       : []),
@@ -203,24 +252,31 @@ export function buildProfileFaq(
   ];
 }
 
-export function buildResumeSchema() {
-  const url = absoluteUrl('/resume');
-  return buildGraph([
-    {
-      '@type': 'ProfilePage',
-      '@id': `${url}#webpage`,
-      url,
-      name: `Resume — ${siteConfig.name}`,
-      description: `Resume and curriculum vitae of ${siteConfig.name}, ${siteConfig.role} based in ${siteConfig.location}.`,
-      isPartOf: { '@id': WEBSITE_ID },
-      mainEntity: { '@id': PERSON_ID },
-      inLanguage: 'en',
-    },
-    buildBreadcrumbSchema([
-      { name: 'Home', href: '/' },
-      { name: 'Resume', href: '/resume' },
-    ]),
-  ]);
+export function buildResumeSchema(locale: Locale = 'en') {
+  const path = localizePath('/resume', locale);
+  const url = absoluteUrl(path);
+  const t = uiText[locale];
+  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+
+  return buildGraph(
+    [
+      {
+        '@type': 'ProfilePage',
+        '@id': `${url}#webpage`,
+        url,
+        name: `${t.resume.pageTitle} — ${siteConfig.name}`,
+        description: t.resume.pageDescription,
+        isPartOf: { '@id': WEBSITE_ID },
+        mainEntity: { '@id': PERSON_ID },
+        inLanguage: locale,
+      },
+      buildBreadcrumbSchema([
+        { name: homeLabel, href: localizePath('/', locale) },
+        { name: t.resume.pageTitle, href: path },
+      ]),
+    ],
+    locale,
+  );
 }
 
 export function buildCollectionSchema(opts: {
@@ -228,102 +284,122 @@ export function buildCollectionSchema(opts: {
   name: string;
   description: string;
   breadcrumbName: string;
+  locale?: Locale;
   items: { name: string; href: string; description?: string }[];
 }) {
-  const url = absoluteUrl(opts.path);
-  return buildGraph([
-    {
-      '@type': 'CollectionPage',
-      '@id': `${url}#webpage`,
-      url,
-      name: opts.name,
-      description: opts.description,
-      isPartOf: { '@id': WEBSITE_ID },
-      about: { '@id': PERSON_ID },
-      inLanguage: 'en',
-      mainEntity: {
-        '@type': 'ItemList',
-        itemListElement: opts.items.map((item, idx) => ({
-          '@type': 'ListItem',
-          position: idx + 1,
-          name: item.name,
-          url: absoluteUrl(item.href),
-          ...(item.description ? { description: item.description } : {}),
-        })),
+  const locale = opts.locale ?? 'en';
+  const localizedPath = localizePath(opts.path, locale);
+  const url = absoluteUrl(localizedPath);
+  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+
+  return buildGraph(
+    [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: opts.name,
+        description: opts.description,
+        isPartOf: { '@id': WEBSITE_ID },
+        about: { '@id': PERSON_ID },
+        inLanguage: locale,
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: opts.items.map((item, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: item.name,
+            url: absoluteUrl(item.href),
+            ...(item.description ? { description: item.description } : {}),
+          })),
+        },
       },
-    },
-    buildBreadcrumbSchema([
-      { name: 'Home', href: '/' },
-      { name: opts.breadcrumbName, href: opts.path },
-    ]),
-  ]);
+      buildBreadcrumbSchema([
+        { name: homeLabel, href: localizePath('/', locale) },
+        { name: opts.breadcrumbName, href: localizedPath },
+      ]),
+    ],
+    locale,
+  );
 }
 
-export function buildProjectSchema(project: CollectionEntry<'projects'>) {
-  const path = `/projects/${project.slug}`;
+export function buildProjectSchema(project: LocalizedProject, locale: Locale = 'en') {
+  const { slug, entry } = project;
+  const path = localizePath(`/projects/${slug}`, locale);
   const url = absoluteUrl(path);
-  const sameAs = [project.data.liveUrl, project.data.repoUrl].filter(
+  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+  const projectsLabel = uiText[locale].projects.pageTitle;
+  const sameAs = [entry.data.liveUrl, entry.data.repoUrl].filter(
     (value): value is string => Boolean(value),
   );
 
-  return buildGraph([
-    {
-      '@type': 'CreativeWork',
-      '@id': `${url}#work`,
-      url,
-      name: project.data.title,
-      headline: project.data.title,
-      description: project.data.summary,
-      genre: project.data.category,
-      dateCreated: project.data.year,
-      author: { '@id': PERSON_ID },
-      creator: { '@id': PERSON_ID },
-      publisher: { '@id': PERSON_ID },
-      isPartOf: { '@id': WEBSITE_ID },
-      mainEntityOfPage: url,
-      inLanguage: 'en',
-      keywords: [project.data.category, ...project.data.tools].join(', '),
-      ...(project.data.coverImage ? { image: absoluteUrl(project.data.coverImage) } : {}),
-      ...(sameAs.length > 0 ? { sameAs } : {}),
-    },
-    buildBreadcrumbSchema([
-      { name: 'Home', href: '/' },
-      { name: 'Projects', href: '/projects' },
-      { name: project.data.title, href: path },
-    ]),
-  ]);
+  return buildGraph(
+    [
+      {
+        '@type': 'CreativeWork',
+        '@id': `${url}#work`,
+        url,
+        name: entry.data.title,
+        headline: entry.data.title,
+        description: entry.data.summary,
+        genre: entry.data.category,
+        dateCreated: entry.data.year,
+        author: { '@id': PERSON_ID },
+        creator: { '@id': PERSON_ID },
+        publisher: { '@id': PERSON_ID },
+        isPartOf: { '@id': WEBSITE_ID },
+        mainEntityOfPage: url,
+        inLanguage: locale,
+        keywords: [entry.data.category, ...entry.data.tools].join(', '),
+        ...(entry.data.coverImage ? { image: absoluteUrl(entry.data.coverImage) } : {}),
+        ...(sameAs.length > 0 ? { sameAs } : {}),
+      },
+      buildBreadcrumbSchema([
+        { name: homeLabel, href: localizePath('/', locale) },
+        { name: projectsLabel, href: localizePath('/projects', locale) },
+        { name: entry.data.title, href: path },
+      ]),
+    ],
+    locale,
+  );
 }
 
-export function buildBlogPostingSchema(post: BlogPost) {
-  const path = `/blog/${post.slug}`;
+export function buildBlogPostingSchema(post: LocalizedBlogPost, locale: Locale = 'en') {
+  const { slug, entry } = post;
+  const path = localizePath(`/blog/${slug}`, locale);
   const url = absoluteUrl(path);
-  const isoDate = post.data.date.toISOString();
+  const isoDate = entry.data.date.toISOString();
+  const homeLabel = locale === 'id' ? 'Beranda' : 'Home';
+  const blogLabel = uiText[locale].blog.pageTitle;
 
-  return buildGraph([
-    {
-      '@type': 'BlogPosting',
-      '@id': `${url}#article`,
-      url,
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': url,
+  return buildGraph(
+    [
+      {
+        '@type': 'BlogPosting',
+        '@id': `${url}#article`,
+        url,
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': url,
+        },
+        headline: entry.data.title,
+        description: entry.data.summary,
+        datePublished: isoDate,
+        dateModified: isoDate,
+        author: { '@id': PERSON_ID },
+        publisher: { '@id': PERSON_ID },
+        isPartOf: { '@id': WEBSITE_ID },
+        inLanguage: locale,
+        wordCount: countWords(entry.body),
+        image: absoluteUrl(entry.data.coverImage ?? DEFAULT_OG_IMAGE),
+        ...(entry.data.tags.length > 0 ? { keywords: entry.data.tags.join(', ') } : {}),
       },
-      headline: post.data.title,
-      description: post.data.summary,
-      datePublished: isoDate,
-      dateModified: isoDate,
-      author: { '@id': PERSON_ID },
-      publisher: { '@id': PERSON_ID },
-      isPartOf: { '@id': WEBSITE_ID },
-      inLanguage: 'en',
-      wordCount: countWords(post.body),
-      image: absoluteUrl(post.data.coverImage ?? DEFAULT_OG_IMAGE),
-      ...(post.data.tags.length > 0 ? { keywords: post.data.tags.join(', ') } : {}),
-    },
-    buildBreadcrumbSchema([
-      { name: 'Home', href: '/' },
-      { name: 'Blog', href: '/blog' },
-      { name: post.data.title, href: path },
-    ]),
-  ]);
+      buildBreadcrumbSchema([
+        { name: homeLabel, href: localizePath('/', locale) },
+        { name: blogLabel, href: localizePath('/blog', locale) },
+        { name: entry.data.title, href: path },
+      ]),
+    ],
+    locale,
+  );
 }
