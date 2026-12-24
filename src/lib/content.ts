@@ -1,50 +1,61 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import type { Locale } from './i18n';
+import {
+  cleanLocaleSlug,
+  countWords,
+  estimateReadingMinutes,
+  pairAdjacentEntries,
+  resolveLocalizedEntries,
+  type AdjacentPair,
+  type LocalizedEntry,
+} from './content-core';
+import { uiText, type Locale } from './i18n';
+
+export {
+  cleanLocaleSlug,
+  countWords,
+  estimateReadingMinutes,
+  pairAdjacentEntries,
+  resolveLocalizedEntries,
+  type AdjacentPair,
+  type LocalizedEntry,
+};
 
 export type ProjectEntry = CollectionEntry<'projects'>;
+export type BlogPost = CollectionEntry<'blog'>;
+export type LocalizedProject = LocalizedEntry<ProjectEntry>;
+export type LocalizedBlogPost = LocalizedEntry<BlogPost>;
 
-export interface LocalizedProject {
-  slug: string;
-  entry: ProjectEntry;
-}
-
-export function cleanProjectSlug(rawSlug: string): string {
-  return rawSlug.startsWith('id/') ? rawSlug.slice(3) : rawSlug;
-}
-
-/**
- * Returns projects for the requested locale with normalized slugs (without `id/` prefix).
- * For `'id'`, prefers `src/content/projects/id/<slug>.mdx` and falls back to the English entry
- * so newly added projects never break `/id/projects`.
- */
 export async function getProjectsByLocale(locale: Locale = 'en'): Promise<LocalizedProject[]> {
   const all = await getCollection('projects');
-  const enEntries = all.filter((item) => !item.slug.startsWith('id/'));
+  return resolveLocalizedEntries(all, locale, (a, b) => a.data.order - b.data.order);
+}
 
-  if (locale === 'en') {
-    return enEntries
-      .sort((a, b) => a.data.order - b.data.order)
-      .map((entry) => ({ slug: entry.slug, entry }));
-  }
+export async function getPublishedPostsByLocale(
+  locale: Locale = 'en',
+): Promise<LocalizedBlogPost[]> {
+  const all = await getCollection('blog', ({ data }) => !data.draft);
+  return resolveLocalizedEntries(
+    all,
+    locale,
+    (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+  );
+}
 
-  const idMap = new Map<string, ProjectEntry>();
-  for (const item of all) {
-    if (item.slug.startsWith('id/')) {
-      idMap.set(cleanProjectSlug(item.slug), item);
-    }
-  }
-
-  const merged: LocalizedProject[] = enEntries.map((enEntry) => {
-    const localized = idMap.get(enEntry.slug);
-    return { slug: enEntry.slug, entry: localized ?? enEntry };
+export function formatPostDate(date: Date, locale: Locale = 'en'): string {
+  return date.toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
+}
 
-  // Include any ID-only projects if they ever exist
-  for (const [slug, entry] of idMap) {
-    if (!enEntries.some((en) => en.slug === slug)) {
-      merged.push({ slug, entry });
-    }
-  }
+export function formatShortDate(date: Date, locale: Locale = 'en'): string {
+  return date.toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-US', {
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
-  return merged.sort((a, b) => a.entry.data.order - b.entry.data.order);
+export function estimateReadingTime(body: string, locale: Locale = 'en'): string {
+  return uiText[locale].blog.minRead(estimateReadingMinutes(body));
 }

@@ -1,16 +1,16 @@
 ---
 import BlogPostView from '../../components/views/BlogPostView.astro';
-import { getPublishedPostsByLocale, type LocalizedBlogPost } from '../../lib/blog';
+import {
+  getPublishedPostsByLocale,
+  pairAdjacentEntries,
+  type LocalizedBlogPost,
+} from '../../lib/content';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPostsByLocale('en');
-  return posts.map((post, idx) => ({
-    params: { slug: post.slug },
-    props: {
-      post,
-      newer: idx > 0 ? posts[idx - 1] : null,
-      older: idx < posts.length - 1 ? posts[idx + 1] : null,
-    },
+  return pairAdjacentEntries(posts).map(({ item, prev, next }) => ({
+    params: { slug: item.slug },
+    props: { post: item, newer: prev, older: next },
   }));
 }
 

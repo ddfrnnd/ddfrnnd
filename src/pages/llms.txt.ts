@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro';
 import { siteConfig } from '../data/site';
-import { getPublishedPostsByLocale } from '../lib/blog';
-import { getProjectsByLocale } from '../lib/content';
+import { getProjectsByLocale, getPublishedPostsByLocale } from '../lib/content';
 import { absoluteUrl, buildProfileFaq } from '../lib/seo';
 
 export const GET: APIRoute = async () => {

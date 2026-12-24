@@ -1,6 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getPublishedPostsByLocale } from '../lib/blog';
-import { getProjectsByLocale } from '../lib/content';
+import { getProjectsByLocale, getPublishedPostsByLocale } from '../lib/content';
 import { localizePath } from '../lib/i18n';
 import { absoluteUrl, escapeXml } from '../lib/seo';
 

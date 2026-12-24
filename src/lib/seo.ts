@@ -1,6 +1,5 @@
 import { siteConfig } from '../data/site';
-import type { LocalizedBlogPost } from './blog';
-import type { LocalizedProject } from './content';
+import { countWords, type LocalizedBlogPost, type LocalizedProject } from './content';
 import { getSiteContent, localizePath, uiText, type Locale } from './i18n';
 
 export const PERSON_ID = `${siteConfig.url}/#person`;
@@ -32,14 +31,6 @@ export function escapeXml(value: string): string {
 
 export function safeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
-}
-
-export function countWords(markdown: string): number {
-  const plain = markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[#>*_`~[\]()-]/g, ' ');
-  return plain.trim().split(/\s+/).filter(Boolean).length;
 }
 
 export function buildPersonSchema(locale: Locale = 'en') {
