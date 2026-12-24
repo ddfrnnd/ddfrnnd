@@ -17,12 +17,17 @@ import {
   CANVAS_WIDTH,
   INK_PALETTE,
   MAX_ARTIST_LENGTH,
-  MAX_POINTS,
-  MAX_STROKES,
   drawPaperBackground,
   drawStroke,
   type StrokeLine,
 } from '../lib/drawboard-ink';
+import {
+  clampCanvasPoint,
+  createStrokeHistory,
+  parseDraft,
+  serializeDraft,
+  type PaperPreset,
+} from '../lib/stroke-history';
 import { postSketch } from '../lib/guestbook-store';
 import { attachTheme } from '../lib/theme';
 import { siteConfig } from '../data/site';
@@ -30,12 +35,6 @@ import { localizePath, uiText, type Locale } from '../lib/i18n';
 
 type ToolId = 0 | 1 | 2 | 3;
 type DockPanel = 'pens' | 'widths' | 'inks';
-
-interface DraftState {
-  version: 2;
-  paper: 0 | 1 | 2;
-  strokes: StrokeLine[];
-}
 
 const DRAFT_KEY = 'ddfrnnd-drawboard-draft';
 
@@ -152,11 +151,8 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Use refs for live stroke engine to guarantee zero dropped points and zero stale closures
-  const linesRef = useRef<StrokeLine[]>([]);
-  const undoRef = useRef<StrokeLine[][]>([]);
-  const redoRef = useRef<StrokeLine[][]>([]);
-  const pointsRef = useRef(0);
+  // Use a single ref-backed stroke history to guarantee zero dropped points and zero stale closures
+  const historyRef = useRef(createStrokeHistory());
   const rafRef = useRef(0);
   const pointerRef = useRef<{
     id: number;
@@ -183,12 +179,12 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
     const ctx = pad.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    for (const line of linesRef.current) drawStroke(ctx, line);
+    for (const line of historyRef.current.lines) drawStroke(ctx, line);
     if (pointerRef.current) drawStroke(ctx, pointerRef.current.line);
   }, []);
 
   const checkHasInk = useCallback((): boolean => {
-    const lines = linesRef.current;
+    const lines = historyRef.current.lines;
     if (!lines.length) return false;
     // If last stroke isn't an eraser, there's definitely visible ink
     if (lines[lines.length - 1][1] !== 3) return true;
@@ -207,27 +203,25 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
     return false;
   }, [repaint]);
 
-  const stashDraft = useCallback((nextPaper?: 0 | 1 | 2) => {
+  const stashDraft = useCallback((nextPaper?: PaperPreset) => {
     try {
-      const draft: DraftState = {
-        version: 2,
-        paper: nextPaper ?? stateRef.current.paper,
-        strokes: linesRef.current,
-      };
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      sessionStorage.setItem(
+        DRAFT_KEY,
+        serializeDraft(nextPaper ?? stateRef.current.paper, historyRef.current.lines),
+      );
     } catch {}
   }, []);
 
   const syncControls = useCallback(() => {
-    setCanUndo(undoRef.current.length > 0);
-    setCanRedo(redoRef.current.length > 0);
-    setHasLines(linesRef.current.length > 0);
+    const history = historyRef.current;
+    setCanUndo(history.canUndo);
+    setCanRedo(history.canRedo);
+    setHasLines(history.hasLines);
     setIsDrawing(pointerRef.current !== null);
     setHasVisibleInk(pointerRef.current === null ? checkHasInk() : false);
   }, [checkHasInk]);
 
   const commit = useCallback(() => {
-    pointsRef.current = linesRef.current.reduce((sum, l) => sum + (l.length - 3) / 2, 0);
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
@@ -251,18 +245,13 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
     }
 
     try {
-      const raw = sessionStorage.getItem(DRAFT_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<DraftState>;
-        if (Array.isArray(saved.strokes) && saved.strokes.length) {
-          linesRef.current = saved.strokes;
-          undoRef.current = saved.strokes.map((_, i) => saved.strokes!.slice(0, i));
-          redoRef.current = [];
-        }
-        if (saved.paper === 0 || saved.paper === 1 || saved.paper === 2) {
-          setPaper(saved.paper);
-          stateRef.current.paper = saved.paper;
-        }
+      const saved = parseDraft(sessionStorage.getItem(DRAFT_KEY));
+      if (saved.strokes) {
+        historyRef.current.restoreStrokes(saved.strokes);
+      }
+      if (saved.paper !== undefined) {
+        setPaper(saved.paper);
+        stateRef.current.paper = saved.paper;
       }
     } catch {}
 
@@ -298,25 +287,17 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
   };
 
   const handleUndo = useCallback(() => {
-    if (pointerRef.current || stateRef.current.busy || !undoRef.current.length) return;
-    redoRef.current.push(linesRef.current);
-    linesRef.current = undoRef.current.pop()!;
+    if (pointerRef.current || stateRef.current.busy || !historyRef.current.undo()) return;
     commit();
   }, [commit]);
 
   const handleRedo = useCallback(() => {
-    if (pointerRef.current || stateRef.current.busy || !redoRef.current.length) return;
-    undoRef.current.push(linesRef.current);
-    linesRef.current = redoRef.current.pop()!;
+    if (pointerRef.current || stateRef.current.busy || !historyRef.current.redo()) return;
     commit();
   }, [commit]);
 
   const handleClear = useCallback(() => {
-    if (pointerRef.current || stateRef.current.busy || !linesRef.current.length) return;
-    undoRef.current.push(linesRef.current);
-    if (undoRef.current.length > MAX_STROKES) undoRef.current.shift();
-    redoRef.current = [];
-    linesRef.current = [];
+    if (pointerRef.current || stateRef.current.busy || !historyRef.current.clear()) return;
     commit();
   }, [commit]);
 
@@ -336,14 +317,11 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
       const list = samples.length ? samples : [event];
 
       for (const p of list) {
-        if (pointsRef.current + (line.length - 3) / 2 >= MAX_POINTS) {
+        const [x, y] = clampCanvasPoint(p.clientX, p.clientY, rect);
+        if (!historyRef.current.appendPoint(line, x, y)) {
           setNotice(t.drawingFull);
           break;
         }
-        const x = Math.max(0, Math.min(CANVAS_WIDTH, Math.round(((p.clientX - rect.left) * CANVAS_WIDTH) / rect.width)));
-        const y = Math.max(0, Math.min(CANVAS_HEIGHT, Math.round(((p.clientY - rect.top) * CANVAS_HEIGHT) / rect.height)));
-        if (line.length >= 5 && line[line.length - 2] === x && line[line.length - 1] === y) continue;
-        line.push(x, y);
       }
 
       if (!rafRef.current) {
@@ -355,12 +333,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
       const active = pointerRef.current;
       if (!active) return;
       pointerRef.current = null;
-      if (keep && active.line.length >= 5) {
-        undoRef.current.push(linesRef.current);
-        if (undoRef.current.length > MAX_STROKES) undoRef.current.shift();
-        redoRef.current = [];
-        linesRef.current = [...linesRef.current, active.line];
-        pointsRef.current += (active.line.length - 3) / 2;
+      if (keep && historyRef.current.pushStroke(active.line)) {
         stashDraft();
       }
       if (rafRef.current) {
@@ -383,13 +356,13 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
         }
       }
 
-      if (linesRef.current.length >= MAX_STROKES || pointsRef.current >= MAX_POINTS) {
+      if (!historyRef.current.canStartStroke()) {
         setNotice(t.drawingFull);
         return;
       }
 
       const { tool: curTool, colors: curColors, sizes: curSizes } = stateRef.current;
-      if (curTool === 3 && !linesRef.current.length) {
+      if (curTool === 3 && !historyRef.current.hasLines) {
         setNotice(t.choosePen);
         return;
       }
@@ -524,15 +497,12 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
       await postSketch({
         artist: artist.trim() || t.anonymous,
         paper,
-        strokes: linesRef.current,
+        strokes: historyRef.current.lines,
       });
       try {
         sessionStorage.removeItem(DRAFT_KEY);
       } catch {}
-      linesRef.current = [];
-      undoRef.current = [];
-      redoRef.current = [];
-      pointsRef.current = 0;
+      historyRef.current.reset();
       setArtist('');
       repaint();
       window.location.assign(homeGuestbookHref);

@@ -482,3 +482,52 @@ export function animateFilterReveal(elements: HTMLElement[]): void {
     );
   });
 }
+
+export interface FilterBarOptions<T extends HTMLElement = HTMLElement> {
+  container: HTMLElement | null;
+  items: readonly T[];
+  match: (item: T, selected: string, allLabel: string) => boolean;
+  emptyEl?: HTMLElement | null;
+}
+
+/**
+ * Wires a filter button group with sliding-pill feedback, `aria-pressed` state,
+ * item visibility filtering, optional empty state, and staggered reveal animation.
+ */
+export function attachFilterBar<T extends HTMLElement>({
+  container,
+  items,
+  match,
+  emptyEl = null,
+}: FilterBarOptions<T>): void {
+  if (!container) return;
+  const allLabel = container.dataset.allLabel ?? 'All';
+  const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+
+  attachSlidingPill(
+    container,
+    '[data-filter]',
+    (el) => el.getAttribute('aria-pressed') === 'true',
+  );
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.getAttribute('aria-pressed') === 'true') return;
+      const selected = btn.dataset.filter ?? allLabel;
+      const shown: HTMLElement[] = [];
+
+      buttons.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+
+      items.forEach((item) => {
+        const visible = match(item, selected, allLabel);
+        item.hidden = !visible;
+        if (visible) shown.push(item);
+      });
+
+      if (emptyEl) emptyEl.hidden = shown.length > 0;
+      animateFilterReveal(shown);
+    });
+  });
+}

@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import CoverArt from '../CoverArt.astro';
 import HeroProfile from '../HeroProfile.astro';
 import ProjectsSection from '../ProjectsSection.astro';
+import TimelineSection from '../TimelineSection.astro';
 import GuestbookStrip from '../GuestbookStrip';
 import { siteConfig } from '../../data/site';
 import { formatShortDate, getProjectsByLocale, getPublishedPostsByLocale } from '../../lib/content';
@@ -27,71 +28,20 @@ const jsonLd = buildHomeSchema(projects, latestPosts, locale);
 
   <ProjectsSection projects={projects} locale={locale} showViewAll={true} />
 
-  <section class="experience" id="experience">
-    <div class="section-heading inset">
-      <h2>{t.experience}</h2>
-    </div>
-    <div class="experience-list inset">
-      {content.experience.map((item) => (
-        <div class="experience-row">
-          <span
-            class:list={[
-              'logo-tile',
-              item.logo && 'has-logo',
-              item.logoFit === 'cover' && 'is-cover',
-            ]}
-            style={`background: ${item.accent ?? (item.logo ? '#ffffff' : '#141414')};`}
-          >
-            {item.useBrandMark ? (
-              <span class="brand-mark" aria-hidden="true"></span>
-            ) : item.logo ? (
-              <img src={item.logo} alt={item.company} width="40" height="40" loading="lazy" />
-            ) : (
-              item.badge ?? item.company.slice(0, 2).toUpperCase()
-            )}
-          </span>
-          <div>
-            <h3>{item.company}</h3>
-            <p>{item.role}</p>
-          </div>
-          <p class="experience-date">{item.period}</p>
-        </div>
-      ))}
-    </div>
-  </section>
+  <TimelineSection
+    id="experience"
+    sectionClass="experience"
+    title={t.experience}
+    items={content.experience}
+    fallbackAccent="#141414"
+  />
 
-  <section id="education">
-    <div class="section-heading inset">
-      <h2>{t.education}</h2>
-    </div>
-    <div class="experience-list inset">
-      {content.education.map((item) => (
-        <div class="experience-row">
-          <span
-            class:list={[
-              'logo-tile',
-              item.logo && 'has-logo',
-              item.logoFit === 'cover' && 'is-cover',
-            ]}
-            style={`background: ${item.accent ?? (item.logo ? '#ffffff' : '#7a1f2b')};`}
-          >
-            {item.useBrandMark ? (
-              <span class="brand-mark" aria-hidden="true"></span>
-            ) : item.logo ? (
-              <img src={item.logo} alt={item.company} width="40" height="40" loading="lazy" />
-            ) : (
-              item.badge ?? item.company.slice(0, 2).toUpperCase()
-            )}
-          </span>
-          <div>
-            <h3>{item.company}</h3>
-            <p>{item.role}</p>
-          </div>
-          <p class="experience-date">{item.period}</p>
-        </div>
-      ))}
-    </div>
-  </section>
+  <TimelineSection
+    id="education"
+    title={t.education}
+    items={content.education}
+    fallbackAccent="#7a1f2b"
+  />
 
   {latestPosts.length > 0 && (
     <section id="writing">

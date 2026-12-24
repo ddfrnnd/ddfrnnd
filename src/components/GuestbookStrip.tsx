@@ -45,7 +45,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
   const drawboardHref = localizePath('/drawboard', locale);
   const galleryHref = localizePath('/drawboard/gallery', locale);
   const [sketches, setSketches] = useState<SketchEntry[]>([]);
-  const [isRemote, setIsRemote] = useState(false);
+  const [canModerate, setCanModerate] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminKey, setAdminKey] = useState('');
   const [showAdminPrompt, setShowAdminPrompt] = useState(false);
@@ -71,7 +71,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     setAdminKey(activeKey);
     const result = await fetchSketches(activeKey);
     setSketches(result.entries);
-    setIsRemote(result.isRemote);
+    setCanModerate(result.canModerate);
     setIsAdmin(result.isAdmin);
     setLoading(false);
   };
@@ -311,7 +311,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     if (deleting) return;
     setDeleting(true);
     setDeleteError('');
-    const ok = await removeSketch(id, isRemote, adminKey);
+    const ok = await removeSketch(id, adminKey);
     setDeleting(false);
     if (!ok) {
       setDeleteError(t.deleteFailed);
@@ -434,7 +434,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
             </div>
           )}
 
-          {isRemote && (isAdmin || showAdminPrompt) && (
+          {canModerate && (isAdmin || showAdminPrompt) && (
             <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5 text-[12.5px] text-[var(--type-muted)]">
               {isAdmin ? (
                 <>

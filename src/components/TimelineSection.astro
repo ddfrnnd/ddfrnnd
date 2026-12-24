@@ -1,0 +1,46 @@
+---
+import type { ExperienceItem } from '../data/site';
+
+interface Props {
+  id: string;
+  title: string;
+  items: readonly ExperienceItem[];
+  sectionClass?: string;
+  fallbackAccent?: string;
+}
+
+const { id, title, items, sectionClass, fallbackAccent = '#141414' } = Astro.props;
+---
+
+<section class={sectionClass} id={id}>
+  <div class="section-heading inset">
+    <h2>{title}</h2>
+  </div>
+  <div class="experience-list inset">
+    {items.map((item) => (
+      <div class="experience-row">
+        <span
+          class:list={[
+            'logo-tile',
+            item.logo && 'has-logo',
+            item.logoFit === 'cover' && 'is-cover',
+          ]}
+          style={`background: ${item.accent ?? (item.logo ? '#ffffff' : fallbackAccent)};`}
+        >
+          {item.useBrandMark ? (
+            <span class="brand-mark" aria-hidden="true"></span>
+          ) : item.logo ? (
+            <img src={item.logo} alt={item.company} width="40" height="40" loading="lazy" />
+          ) : (
+            item.badge ?? item.company.slice(0, 2).toUpperCase()
+          )}
+        </span>
+        <div>
+          <h3>{item.company}</h3>
+          <p>{item.role}</p>
+        </div>
+        <p class="experience-date">{item.period}</p>
+      </div>
+    ))}
+  </div>
+</section>

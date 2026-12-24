@@ -71,36 +71,14 @@ const jsonLd = buildCollectionSchema({
   </div>
 
   <script>
-    import { animateFilterReveal, attachSlidingPill } from '../../lib/micro-interactions';
+    import { attachFilterBar } from '../../lib/micro-interactions';
 
-    const container = document.querySelector<HTMLElement>('[data-project-filters]');
-    const allLabel = container?.dataset.allLabel ?? 'All';
-    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-project-filters] [data-filter]');
-    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-project-category]'));
-
-    if (container) {
-      attachSlidingPill(
-        container,
-        '[data-filter]',
-        (el) => el.getAttribute('aria-pressed') === 'true',
-      );
-    }
-
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.getAttribute('aria-pressed') === 'true') return;
-        const selected = btn.dataset.filter ?? allLabel;
-        buttons.forEach((b) => {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        const shown: HTMLElement[] = [];
-        cards.forEach((card) => {
-          const match = selected === allLabel || card.dataset.projectCategory === selected;
-          card.hidden = !match;
-          if (match) shown.push(card);
-        });
-        animateFilterReveal(shown);
-      });
+    attachFilterBar({
+      container: document.querySelector<HTMLElement>('[data-project-filters]'),
+      items: Array.from(document.querySelectorAll<HTMLElement>('[data-project-category]')),
+      match(card, selected, allLabel) {
+        return selected === allLabel || card.dataset.projectCategory === selected;
+      },
     });
   </script>
 </BaseLayout>

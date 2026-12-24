@@ -108,45 +108,23 @@ const jsonLd = buildCollectionSchema({
   </section>
 
   <script>
-    import { animateFilterReveal, attachSlidingPill } from '../../lib/micro-interactions';
+    import { attachFilterBar } from '../../lib/micro-interactions';
 
-    const container = document.querySelector<HTMLElement>('[data-blog-filters]');
-    const allLabel = container?.dataset.allLabel ?? 'All';
-    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-blog-filters] [data-filter]');
-    const rows = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-blog-list] [data-post-tags]'));
-    const empty = document.querySelector<HTMLElement>('[data-blog-empty]');
-
-    if (container) {
-      attachSlidingPill(
-        container,
-        '[data-filter]',
-        (el) => el.getAttribute('aria-pressed') === 'true',
-      );
-    }
-
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.getAttribute('aria-pressed') === 'true') return;
-        const selected = btn.dataset.filter ?? allLabel;
-        const shown: HTMLElement[] = [];
-
-        buttons.forEach((b) => {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-
-        rows.forEach((row) => {
-          let postTags: string[] = [];
-          try {
-            postTags = JSON.parse(row.dataset.postTags ?? '[]');
-          } catch {}
-          const match = selected === allLabel || postTags.includes(selected);
-          row.hidden = !match;
-          if (match) shown.push(row);
-        });
-
-        if (empty) empty.hidden = shown.length > 0;
-        animateFilterReveal(shown);
-      });
+    attachFilterBar({
+      container: document.querySelector<HTMLElement>('[data-blog-filters]'),
+      items: Array.from(
+        document.querySelectorAll<HTMLAnchorElement>('[data-blog-list] [data-post-tags]'),
+      ),
+      emptyEl: document.querySelector<HTMLElement>('[data-blog-empty]'),
+      match(row, selected, allLabel) {
+        if (selected === allLabel) return true;
+        try {
+          const tags: string[] = JSON.parse(row.dataset.postTags ?? '[]');
+          return tags.includes(selected);
+        } catch {
+          return false;
+        }
+      },
     });
   </script>
 </BaseLayout>

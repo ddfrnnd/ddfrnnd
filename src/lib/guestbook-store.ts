@@ -3,6 +3,8 @@ import type { SketchEntry } from './drawboard-ink';
 const STORAGE_KEY = 'ddfrnnd-guestbook-v1';
 const ADMIN_KEY_STORAGE = 'ddfrnnd-drawboard-admin-key';
 
+let activeAdapter: 'remote' | 'local' = 'local';
+
 // Seeded editorial doodles shown when the remote D1 database is not attached yet (e.g. plain local dev).
 const SEED_SKETCHES: SketchEntry[] = [
   {
@@ -142,7 +144,9 @@ function deleteLocalSketch(id: string): SketchEntry[] {
   return loadSketches();
 }
 
-export async function fetchSketches(adminKey = ''): Promise<{ entries: SketchEntry[]; isRemote: boolean; isAdmin: boolean }> {
+export async function fetchSketches(
+  adminKey = '',
+): Promise<{ entries: SketchEntry[]; canModerate: boolean; isAdmin: boolean }> {
   try {
     const res = await fetch('/api/drawings', {
       credentials: 'same-origin',
@@ -151,15 +155,17 @@ export async function fetchSketches(adminKey = ''): Promise<{ entries: SketchEnt
     if (!res.ok) throw new Error('API unavailable');
     const data = (await res.json()) as SketchEntry[];
     if (!Array.isArray(data)) throw new Error('Invalid payload');
+    activeAdapter = 'remote';
     return {
       entries: data,
-      isRemote: true,
+      canModerate: true,
       isAdmin: res.headers.get('X-Drawboard-Admin') === '1',
     };
   } catch {
+    activeAdapter = 'local';
     return {
       entries: loadSketches(),
-      isRemote: false,
+      canModerate: false,
       isAdmin: false,
     };
   }
@@ -167,7 +173,7 @@ export async function fetchSketches(adminKey = ''): Promise<{ entries: SketchEnt
 
 export async function postSketch(
   entry: Omit<SketchEntry, 'id' | 'createdAt' | 'mine' | 'canDelete'>
-): Promise<{ entry: SketchEntry; isRemote: boolean }> {
+): Promise<SketchEntry> {
   const res = await fetch('/api/drawings', {
     method: 'POST',
     credentials: 'same-origin',
@@ -177,7 +183,8 @@ export async function postSketch(
 
   if (res.status === 503) {
     // D1 not configured yet — fall back gracefully to local browser storage.
-    return { entry: saveLocalSketch(entry), isRemote: false };
+    activeAdapter = 'local';
+    return saveLocalSketch(entry);
   }
 
   if (!res.ok) {
@@ -189,12 +196,12 @@ export async function postSketch(
     throw new Error(msg);
   }
 
-  const created = (await res.json()) as SketchEntry;
-  return { entry: created, isRemote: true };
+  activeAdapter = 'remote';
+  return (await res.json()) as SketchEntry;
 }
 
-export async function removeSketch(id: string, isRemote: boolean, adminKey = ''): Promise<boolean> {
-  if (!isRemote || id.startsWith('local-')) {
+export async function removeSketch(id: string, adminKey = ''): Promise<boolean> {
+  if (activeAdapter !== 'remote' || id.startsWith('local-')) {
     deleteLocalSketch(id);
     return true;
   }
