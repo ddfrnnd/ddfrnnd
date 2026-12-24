@@ -174,7 +174,8 @@ const searchEntries = [
 
           <span class="nav-divider" aria-hidden="true"></span>
 
-          <div class="lang-switch" role="group" aria-label={t.nav.languageLabel}>
+          <div class="lang-switch" data-locale={locale} role="group" aria-label={t.nav.languageLabel}>
+            <span class="lang-thumb" aria-hidden="true"></span>
             <a
               href={enHref}
               hreflang="en"

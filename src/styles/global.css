@@ -174,13 +174,6 @@
 
   button {
     cursor: pointer;
-    transition: scale 170ms var(--spring-snappy);
-  }
-
-  button:not(:disabled):active {
-    scale: 0.96;
-    transition-duration: 75ms;
-    transition-timing-function: var(--spring-press);
   }
 
   :is(button, a, input, textarea, [tabindex]):focus-visible {
@@ -209,12 +202,13 @@
   padding-inline: var(--padding);
 }
 
-/* Ambient side glass tint */
+/* Ambient side glass tint (pure soft gradients — zero fullscreen blur repaint) */
 .side-glass {
   position: fixed;
   inset: 0;
   overflow: clip;
   pointer-events: none;
+  contain: strict;
 }
 
 .side-glass::before {
@@ -222,21 +216,54 @@
   position: absolute;
   inset: -12%;
   background:
-    radial-gradient(ellipse at 16% 22%, var(--side-blue), transparent 36%),
-    radial-gradient(ellipse at 82% 37%, var(--side-blue), transparent 41%),
-    radial-gradient(ellipse at 37% 91%, var(--side-blue), transparent 38%);
-  filter: blur(40px) saturate(1.2);
+    radial-gradient(ellipse at 16% 22%, var(--side-blue) 0%, transparent 56%),
+    radial-gradient(ellipse at 82% 37%, var(--side-blue) 0%, transparent 60%),
+    radial-gradient(ellipse at 37% 91%, var(--side-blue) 0%, transparent 58%);
+  will-change: transform;
   animation: side-drift 52s ease-in-out infinite;
 }
 
 @keyframes side-drift {
   0%,
   100% {
-    transform: translate(0, 0);
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate(7%, -5%);
+    transform: translate3d(6%, -4%, 0);
   }
+}
+
+/* Cross-document Apple View Transitions (compositor transform + opacity only) */
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.996);
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.996);
+  }
+}
+
+::view-transition-old(root) {
+  animation: 170ms var(--spring-sheet) both vt-fade-out;
+}
+
+::view-transition-new(root) {
+  animation: 260ms var(--spring-sheet) both vt-fade-in;
+}
+
+::view-transition-group(site-nav) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--spring-sheet);
+}
+
+::view-transition-group(lang-thumb) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--spring-sheet);
 }
 
 .switching-theme .side-glass::before {
@@ -314,6 +341,7 @@ body::after {
   position: sticky;
   z-index: 20;
   top: 0;
+  view-transition-name: site-nav;
   display: flex;
   height: var(--nav-height);
   flex-shrink: 0;
@@ -367,13 +395,7 @@ body::after {
 .brand {
   gap: 10px;
   font: 500 16px / 1.5 var(--sans);
-  transition: scale 160ms var(--spring-snappy), opacity 160ms ease;
-}
-
-.brand:active {
-  scale: 0.965;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
+  transition: opacity 160ms ease;
 }
 
 .brand-mark {
@@ -384,16 +406,11 @@ body::after {
   background: currentColor;
   mask: url("/brand-mark.svg") center / contain no-repeat;
   -webkit-mask: url("/brand-mark.svg") center / contain no-repeat;
-  transition: transform 380ms var(--spring-pop);
+  transition: transform 360ms var(--spring-pop);
 }
 
 .brand:is(:hover, :focus-visible) .brand-mark {
   transform: rotate(45deg) scale(1.06);
-}
-
-.brand:active .brand-mark {
-  transform: rotate(60deg) scale(0.94);
-  transition-duration: 90ms;
 }
 
 .nav-end {
@@ -411,14 +428,7 @@ body::after {
 
 .nav-links a {
   display: inline-block;
-  transition: scale 160ms var(--spring-snappy), opacity 160ms ease;
-}
-
-.nav-links a:active {
-  scale: 0.95;
-  opacity: 0.72;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
+  transition: opacity 160ms ease;
 }
 
 .nav-links a:hover,
@@ -440,8 +450,7 @@ body::after {
   background: rgba(var(--glass-rgb), 0.52);
   transition:
     background-color 180ms ease,
-    border-color 180ms ease,
-    scale 180ms var(--spring-snappy);
+    border-color 180ms ease;
   font-size: 12px;
   line-height: 16px;
   color: var(--type-muted);
@@ -449,12 +458,6 @@ body::after {
 
 .search-trigger:is(:hover, :focus-visible) {
   background: rgba(var(--glass-rgb), 0.86);
-}
-
-.search-trigger:active {
-  scale: 0.965;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
 }
 
 .search-trigger kbd {
@@ -487,19 +490,11 @@ body::after {
   padding: 0;
   background: none;
   border-radius: 50%;
-  transition:
-    background-color 180ms ease,
-    scale 180ms var(--spring-snappy);
+  transition: background-color 180ms ease;
 }
 
 .icon-button:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
-}
-
-.icon-button:active {
-  scale: 0.9;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
 }
 
 .icon-button svg {
@@ -510,43 +505,92 @@ body::after {
   transform: rotate(-14deg) scale(1.06);
 }
 
-.theme-toggle:active svg {
-  transform: rotate(16deg) scale(0.92);
-  transition-duration: 85ms;
-}
-
 .theme-pill {
   display: contents;
 }
 
+/* Sliding liquid pill background shared by .lang-switch and filter groups */
+.has-sliding-pill {
+  position: relative;
+  isolation: isolate;
+}
+
+.sliding-pill-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  pointer-events: none;
+  contain: strict;
+  will-change: transform;
+  opacity: 0;
+}
+
+/* Apple-style translucent segmented control for EN | ID */
 .lang-switch {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   padding: 2px;
-  gap: 1px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(var(--glass-rgb), 0.52);
-  font-family: var(--mono);
-  font-size: 11px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ink) 7%, transparent);
+  font-family: var(--sans);
+  font-size: 11.5px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+}
+
+[data-theme="dark"] .lang-switch {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+.lang-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  z-index: 0;
+  view-transition-name: lang-thumb;
+  transform: translate3d(0, 0, 0);
+  transition: transform 260ms var(--spring-sheet);
+}
+
+[data-theme="dark"] .lang-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.lang-switch[data-locale="id"] .lang-thumb {
+  transform: translate3d(100%, 0, 0);
 }
 
 .lang-switch a {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 24px;
-  min-width: 28px;
+  min-width: 29px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--type-muted);
-  transition:
-    background-color 180ms var(--spring-snappy),
-    color 180ms var(--spring-snappy),
-    scale 160ms var(--spring-snappy);
+  transition: color 180ms var(--spring-sheet);
 }
 
 .lang-switch a:hover {
@@ -554,14 +598,8 @@ body::after {
 }
 
 .lang-switch a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.lang-switch a:active {
-  scale: 0.92;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .menu-toggle {
@@ -659,13 +697,11 @@ body::after {
     visibility: hidden;
     pointer-events: none;
     opacity: 0;
-    scale: 0.94;
-    translate: 0 -6px;
+    transform: scale3d(0.94, 0.94, 1) translate3d(0, -6px, 0);
     transform-origin: top right;
     transition:
       opacity 170ms var(--spring-sheet),
-      scale 170ms var(--spring-sheet),
-      translate 170ms var(--spring-sheet),
+      transform 170ms var(--spring-sheet),
       visibility 0s 170ms;
   }
   [data-theme="dark"] .nav .nav-links {
@@ -675,12 +711,10 @@ body::after {
     visibility: visible;
     pointer-events: auto;
     opacity: 1;
-    scale: 1;
-    translate: 0 0;
+    transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
     transition:
       opacity 230ms var(--spring-sheet),
-      scale 230ms var(--spring-sheet),
-      translate 230ms var(--spring-sheet),
+      transform 230ms var(--spring-sheet),
       visibility 0s;
   }
   .nav-links > a {
@@ -690,18 +724,14 @@ body::after {
     padding: 6px 10px;
     border-radius: 6px;
     font-weight: 400;
-    transition:
-      background-color 160ms ease,
-      scale 160ms var(--spring-snappy);
+    transition: background-color 160ms ease;
   }
   .nav-links > a:hover {
     text-decoration: none;
     background: color-mix(in srgb, var(--ink) 5%, transparent);
   }
   .nav-links > a:active {
-    scale: 0.975;
     background: color-mix(in srgb, var(--ink) 9%, transparent);
-    transition-duration: 75ms;
   }
 }
 
@@ -871,6 +901,7 @@ body::after {
   white-space: nowrap;
   font: 400 13px / 20px var(--mono);
   font-variant-numeric: tabular-nums;
+  contain: layout style;
 }
 
 @media (max-width: 899px) {
@@ -1006,15 +1037,7 @@ body::after {
   color: var(--ink);
   background: var(--paper);
   overflow: hidden;
-  transition:
-    color 200ms var(--spring-snappy),
-    scale 180ms var(--spring-snappy);
-}
-
-.hire-button:active {
-  scale: 0.955;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
+  transition: color 200ms var(--spring-snappy);
 }
 
 .hire-button svg {
@@ -1022,7 +1045,7 @@ body::after {
 }
 
 .hire-button:is(:hover, :focus-visible) svg {
-  transform: translate(1.5px, -1.5px);
+  transform: translate3d(2px, -2px, 0);
 }
 
 .hire-button::before,
@@ -1092,20 +1115,11 @@ body::after {
   color: var(--type-foreground);
   font-size: 14px;
   font-weight: 500;
-  transition:
-    background-color 180ms var(--spring-snappy),
-    scale 180ms var(--spring-snappy);
+  transition: background-color 180ms var(--spring-snappy);
 }
 
 #contact .connect-link:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-
-#contact .connect-link:active {
-  scale: 0.91;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
 }
 
 #contact .resume-link {
@@ -1114,10 +1128,6 @@ body::after {
   gap: 5px;
   font-size: 13px;
   margin-left: 8px;
-}
-
-#contact .resume-link:active {
-  scale: 0.96;
 }
 
 @media (min-width: 900px) {
@@ -1209,16 +1219,11 @@ body::after {
   font-size: 13px;
   opacity: 0.75;
   padding: 0;
-  transition: opacity 160ms ease, scale 160ms var(--spring-snappy);
+  transition: opacity 160ms ease;
 }
 
 #hire-me button:hover {
   opacity: 1;
-}
-
-#hire-me button:active {
-  scale: 0.93;
-  transition-duration: 75ms;
 }
 
 .hire-actions,
@@ -1236,16 +1241,11 @@ body::after {
   font-size: 13px;
   color: var(--ink);
   background: var(--paper);
-  transition: opacity 160ms ease, scale 180ms var(--spring-snappy);
+  transition: opacity 160ms ease;
 }
 
 .hire-actions a:hover {
   opacity: 0.92;
-}
-
-.hire-actions a:active {
-  scale: 0.955;
-  transition-duration: 75ms;
 }
 
 .hire-actions button {
@@ -1357,16 +1357,6 @@ body::after {
   background: var(--gutter);
 }
 
-.work-media a {
-  transition: scale 180ms var(--spring-snappy);
-}
-
-.work-media a:active {
-  scale: 0.986;
-  transition-duration: 85ms;
-  transition-timing-function: var(--spring-press);
-}
-
 .work-media :is(a, img, video) {
   display: block;
   width: 100%;
@@ -1376,11 +1366,11 @@ body::after {
 
 .work-media img,
 .work-media video {
-  transition: transform 0.45s var(--ease);
+  transition: transform 420ms var(--spring-sheet);
 }
 
 .work-media a:hover :is(img, video) {
-  transform: scale(1.018);
+  transform: scale3d(1.03, 1.03, 1);
 }
 
 .project-note {
@@ -1403,24 +1393,18 @@ body::after {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: scale 160ms var(--spring-snappy), opacity 160ms ease;
-}
-
-.project-note h3 a:active {
-  scale: 0.975;
-  opacity: 0.78;
-  transition-duration: 75ms;
+  transition: opacity 160ms ease;
 }
 
 .project-note h3 svg {
   color: var(--type-muted);
   width: 14px;
   height: 14px;
-  transition: transform 220ms var(--spring-pop);
+  transition: transform 240ms var(--spring-pop);
 }
 
 .project-note h3 a:hover svg {
-  transform: translate(2px, -2px);
+  transform: translate3d(2.5px, -2.5px, 0);
 }
 
 .read-story {
@@ -1430,26 +1414,21 @@ body::after {
   color: var(--type-muted);
   font-weight: 500;
   white-space: nowrap;
-  transition: color 160ms ease, scale 160ms var(--spring-snappy);
+  transition: color 160ms ease;
 }
 
 .read-story:hover {
   color: var(--ink);
 }
 
-.read-story:active {
-  scale: 0.955;
-  transition-duration: 75ms;
-}
-
 .read-story span {
   display: inline-block;
   margin-left: 3px;
-  transition: transform 220ms var(--spring-pop);
+  transition: transform 240ms var(--spring-pop);
 }
 
 .read-story:hover span {
-  transform: translateX(3px);
+  transform: translate3d(3px, 0, 0);
 }
 
 .project-note p {
@@ -1751,28 +1730,21 @@ dialog.search-dialog[open] {
 }
 
 dialog.search-dialog::backdrop {
-  background: rgba(20, 20, 20, 0);
-  -webkit-backdrop-filter: blur(0px);
-  backdrop-filter: blur(0px);
+  background: rgba(20, 20, 20, 0.44);
+  opacity: 0;
   transition:
-    background-color 200ms var(--spring-sheet),
-    backdrop-filter 200ms var(--spring-sheet),
-    -webkit-backdrop-filter 200ms var(--spring-sheet),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
+    opacity 190ms var(--spring-sheet),
+    overlay 190ms allow-discrete,
+    display 190ms allow-discrete;
 }
 
 dialog.search-dialog[open]::backdrop {
-  background: rgba(20, 20, 20, 0.44);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  opacity: 1;
 }
 
 @starting-style {
   dialog.search-dialog[open]::backdrop {
-    background: rgba(20, 20, 20, 0);
-    -webkit-backdrop-filter: blur(0px);
-    backdrop-filter: blur(0px);
+    opacity: 0;
   }
 }
 
@@ -1803,18 +1775,11 @@ dialog.search-dialog[open]::backdrop {
   font-size: 23px;
   line-height: 28px;
   padding: 0 8px;
-  transition:
-    background-color 160ms ease,
-    scale 160ms var(--spring-snappy);
+  transition: background-color 160ms ease;
 }
 
 .dialog-heading button:is(:hover, :focus-visible) {
   background: var(--gutter);
-}
-
-.dialog-heading button:active {
-  scale: 0.9;
-  transition-duration: 75ms;
 }
 
 .search-dialog input {
@@ -1845,9 +1810,7 @@ dialog.search-dialog[open]::backdrop {
   padding: 7px 9px;
   border-radius: 7px;
   color: var(--ink);
-  transition:
-    background-color 140ms ease,
-    scale 160ms var(--spring-snappy);
+  transition: background-color 140ms ease;
 }
 
 .search-results [hidden] {
@@ -1861,9 +1824,7 @@ dialog.search-dialog[open]::backdrop {
 }
 
 .search-results a:active {
-  scale: 0.985;
   background: color-mix(in srgb, var(--ink) 10%, transparent);
-  transition-duration: 75ms;
 }
 
 .search-results span {
@@ -1908,28 +1869,21 @@ dialog.sketch-viewer[open] {
 }
 
 dialog.sketch-viewer::backdrop {
-  background: rgba(0, 0, 0, 0);
-  -webkit-backdrop-filter: blur(0px);
-  backdrop-filter: blur(0px);
+  background: rgba(0, 0, 0, 0.52);
+  opacity: 0;
   transition:
-    background-color 200ms var(--spring-sheet),
-    backdrop-filter 200ms var(--spring-sheet),
-    -webkit-backdrop-filter 200ms var(--spring-sheet),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
+    opacity 190ms var(--spring-sheet),
+    overlay 190ms allow-discrete,
+    display 190ms allow-discrete;
 }
 
 dialog.sketch-viewer[open]::backdrop {
-  background: rgba(0, 0, 0, 0.52);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  opacity: 1;
 }
 
 @starting-style {
   dialog.sketch-viewer[open]::backdrop {
-    background: rgba(0, 0, 0, 0);
-    -webkit-backdrop-filter: blur(0px);
-    backdrop-filter: blur(0px);
+    opacity: 0;
   }
 }
 
@@ -2192,23 +2146,17 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   border-top: 1px solid var(--line);
   transition:
     opacity 160ms ease,
-    scale 180ms var(--spring-snappy),
-    translate 180ms var(--spring-snappy);
+    transform 220ms var(--spring-sheet);
 }
 
 .blog-row:is(:hover, :focus-visible) {
-  translate: 2px 0;
+  transform: translate3d(3px, 0, 0);
 }
 
-.blog-row:active {
-  scale: 0.99;
-  opacity: 0.84;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
-}
-
-/* Filter pills on /projects and /blog */
+/* Filter pills on /projects and /blog (paired with GPU .sliding-pill-bg) */
 .filter-pill {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
@@ -2219,10 +2167,9 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   font-size: 12.5px;
   font-weight: 500;
   transition:
-    background-color 180ms var(--spring-snappy),
-    color 180ms var(--spring-snappy),
-    border-color 180ms var(--spring-snappy),
-    scale 180ms var(--spring-snappy);
+    background-color 180ms var(--spring-sheet),
+    color 200ms var(--spring-sheet),
+    border-color 180ms var(--spring-sheet);
 }
 
 .filter-pill:hover {
@@ -2235,31 +2182,23 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
   color: var(--paper);
 }
 
-.filter-pill:active {
-  scale: 0.945;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
+.has-sliding-pill .filter-pill[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--paper);
 }
 
 /* Guestbook interactive cards */
 .guest-strip figure button,
 #guestbook .sketches figure button {
   transition:
-    transform 220ms var(--spring-snappy),
-    scale 180ms var(--spring-snappy),
+    transform 240ms var(--spring-sheet),
     filter 180ms ease;
 }
 
 .guest-strip figure button:hover,
 #guestbook .sketches figure button:hover {
-  transform: translateY(-2px);
-}
-
-.guest-strip figure button:active,
-#guestbook .sketches figure button:active {
-  scale: 0.965;
-  transition-duration: 75ms;
-  transition-timing-function: var(--spring-press);
+  transform: translate3d(0, -3px, 0);
 }
 
 /* Generic tactile links/buttons inside editorial sections */
@@ -2268,16 +2207,7 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
 .book-head a,
 .book-foot button {
   display: inline-block;
-  transition: color 160ms ease, scale 160ms var(--spring-snappy), opacity 160ms ease;
-}
-
-.section-heading .all-work:active,
-.footer-meta a:active,
-.book-head a:active,
-.book-foot button:active {
-  scale: 0.955;
-  opacity: 0.78;
-  transition-duration: 75ms;
+  transition: color 160ms ease, opacity 160ms ease;
 }
 
 .blog-row:last-child {
@@ -2462,6 +2392,12 @@ dialog.editorial-dialog::backdrop {
   #hire-me,
   .nav .nav-links {
     transition: opacity 150ms ease, visibility 0s, overlay 150ms allow-discrete, display 150ms allow-discrete !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(site-nav),
+  ::view-transition-group(lang-thumb) {
+    animation-duration: 0.01ms !important;
   }
 }
 

@@ -554,7 +554,8 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
           <span className="slash">/</span>
           <em>drawboard</em>
         </a>
-        <div className="lang-switch" role="group" aria-label={navT.languageLabel}>
+        <div className="lang-switch" data-locale={locale} role="group" aria-label={navT.languageLabel}>
+          <span className="lang-thumb" aria-hidden="true" />
           <a href={enDrawboardHref} hrefLang="en" aria-current={locale === 'en' ? 'page' : undefined}>
             EN
           </a>

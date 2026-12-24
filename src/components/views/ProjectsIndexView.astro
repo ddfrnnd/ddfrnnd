@@ -71,12 +71,20 @@ const jsonLd = buildCollectionSchema({
   </div>
 
   <script>
-    import { animateFilterReveal } from '../../lib/micro-interactions';
+    import { animateFilterReveal, attachSlidingPill } from '../../lib/micro-interactions';
 
     const container = document.querySelector<HTMLElement>('[data-project-filters]');
     const allLabel = container?.dataset.allLabel ?? 'All';
     const buttons = document.querySelectorAll<HTMLButtonElement>('[data-project-filters] [data-filter]');
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-project-category]'));
+
+    if (container) {
+      attachSlidingPill(
+        container,
+        '[data-filter]',
+        (el) => el.getAttribute('aria-pressed') === 'true',
+      );
+    }
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {

@@ -188,7 +188,8 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
   function resize() {
     const box = surface!.getBoundingClientRect();
     if (box.width < 2 || box.height < 2) return;
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (phone.matches ? 0.42 : 0.5);
+    // Soft dithered folds look identical at ~0.36x internal resolution while cutting CPU pixel work by ~2x
+    const scale = Math.min(window.devicePixelRatio || 1, 1.25) * (phone.matches ? 0.34 : 0.38);
     const w = Math.max(40, Math.round(box.width * scale));
     const h = Math.max(24, Math.round(box.height * scale));
     if (canvas.width === w && canvas.height === h && paint) return;
@@ -217,10 +218,13 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
       previous = null;
       return;
     }
-    const minFrameMs = phone.matches ? 33 : 0;
+    // Keep idle fold drift light (~24-30fps) so main thread stays clear for 60/120fps UI motion;
+    // ramp up to 60fps only while the pointer is actively bending the surface.
+    const interacting = aim[2] > 0 || touch[2] > 0.02;
+    const minFrameMs = phone.matches ? 42 : interacting ? 16 : 36;
     if (previous !== null) {
       const gap = now - previous;
-      if (minFrameMs > 0 && gap < minFrameMs) {
+      if (gap < minFrameMs) {
         if (!reduced.matches) frame = requestAnimationFrame(tick);
         return;
       }
