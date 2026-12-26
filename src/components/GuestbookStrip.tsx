@@ -3,7 +3,7 @@ import { renderSketch, type SketchEntry } from '../lib/drawboard-ink';
 import {
   fetchSketches,
   getSavedAdminKey,
-  loadSketches,
+  readCachedSketches,
   removeSketch,
   setSavedAdminKey,
   verifyAdminKey,
@@ -77,9 +77,12 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
   };
 
   useEffect(() => {
-    // Show local/seeded sketches immediately so the strip is never blank while fetching D1.
-    setSketches(loadSketches());
-    setLoading(false);
+    // Hydrate from last real D1 response in this tab (if any) without flashing seed doodles.
+    const cached = readCachedSketches();
+    if (cached) {
+      setSketches(cached);
+      setLoading(false);
+    }
     void reload();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const initial = !reduced.matches;
@@ -376,20 +379,29 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
         <>
           <div ref={stripRef} className="guest-strip" aria-busy={loading ? 'true' : undefined}>
             <div ref={trackRef} className="sketches">
-              {stripCopies.map(({ entry, copy, key }) => (
-                <figure key={key} aria-hidden={copy ? 'true' : undefined}>
-                  <button
-                    type="button"
-                    tabIndex={copy ? -1 : undefined}
-                    onClick={() => setSelected(entry)}
-                    aria-label={t.openSketch(entry.artist)}
-                    className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[10px] transition-[filter] hover:brightness-[0.97]"
-                  >
-                    <SketchCanvas entry={entry} />
-                  </button>
-                  <figcaption>{entry.artist}</figcaption>
-                </figure>
-              ))}
+              {loading && sketches.length === 0
+                ? [0, 1, 2, 3].map((slot) => (
+                    <figure key={`skeleton-${slot}`} aria-hidden="true">
+                      <div className="aspect-[8/5] w-full animate-pulse rounded-[10px] border border-[var(--line)] bg-[var(--gutter)]" />
+                      <figcaption>
+                        <span className="inline-block h-[12px] w-16 rounded bg-[var(--gutter)] align-middle" />
+                      </figcaption>
+                    </figure>
+                  ))
+                : stripCopies.map(({ entry, copy, key }) => (
+                    <figure key={key} aria-hidden={copy ? 'true' : undefined}>
+                      <button
+                        type="button"
+                        tabIndex={copy ? -1 : undefined}
+                        onClick={() => setSelected(entry)}
+                        aria-label={t.openSketch(entry.artist)}
+                        className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[10px] transition-[filter] hover:brightness-[0.97]"
+                      >
+                        <SketchCanvas entry={entry} />
+                      </button>
+                      <figcaption>{entry.artist}</figcaption>
+                    </figure>
+                  ))}
             </div>
           </div>
 
@@ -407,7 +419,19 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
         </>
       ) : (
         <>
-          {!loading && sketches.length === 0 ? (
+          {loading && sketches.length === 0 ? (
+            <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2" aria-busy="true">
+              {[0, 1, 2, 3].map((slot) => (
+                <figure key={`grid-skeleton-${slot}`} className="m-0" aria-hidden="true">
+                  <div className="aspect-[8/5] w-full animate-pulse rounded-[12px] border border-[var(--line)] bg-[var(--gutter)]" />
+                  <figcaption className="mt-2 flex items-center justify-between gap-2">
+                    <span className="inline-block h-[16px] w-24 rounded bg-[var(--gutter)]" />
+                    <span className="inline-block h-[12px] w-16 rounded bg-[var(--gutter)]" />
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : !loading && sketches.length === 0 ? (
             <p className="py-12 text-center text-[14px] text-[var(--type-muted)]">
               {t.emptyGrid}
             </p>

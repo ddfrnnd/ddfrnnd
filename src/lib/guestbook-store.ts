@@ -1,9 +1,29 @@
 import type { SketchEntry } from './drawboard-ink';
 
 const STORAGE_KEY = 'ddfrnnd-guestbook-v1';
+const REMOTE_CACHE_KEY = 'ddfrnnd-guestbook-remote-cache-v1';
 const ADMIN_KEY_STORAGE = 'ddfrnnd-drawboard-admin-key';
 
 let activeAdapter: 'remote' | 'local' = 'local';
+
+export function readCachedSketches(): SketchEntry[] | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(REMOTE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SketchEntry[];
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSketches(entries: SketchEntry[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(entries));
+  } catch {}
+}
 
 // Seeded editorial doodles shown when the remote D1 database is not attached yet (e.g. plain local dev).
 const SEED_SKETCHES: SketchEntry[] = [
@@ -156,6 +176,7 @@ export async function fetchSketches(
     const data = (await res.json()) as SketchEntry[];
     if (!Array.isArray(data)) throw new Error('Invalid payload');
     activeAdapter = 'remote';
+    writeCachedSketches(data);
     return {
       entries: data,
       canModerate: true,
@@ -197,7 +218,12 @@ export async function postSketch(
   }
 
   activeAdapter = 'remote';
-  return (await res.json()) as SketchEntry;
+  const created = (await res.json()) as SketchEntry;
+  const cached = readCachedSketches();
+  if (cached) {
+    writeCachedSketches([created, ...cached.filter((item) => item.id !== created.id)]);
+  }
+  return created;
 }
 
 export async function removeSketch(id: string, adminKey = ''): Promise<boolean> {
@@ -211,6 +237,13 @@ export async function removeSketch(id: string, adminKey = ''): Promise<boolean> 
     credentials: 'same-origin',
     headers: adminKey ? { 'X-Admin-Key': adminKey } : undefined,
   });
+
+  if (res.ok) {
+    const cached = readCachedSketches();
+    if (cached) {
+      writeCachedSketches(cached.filter((item) => item.id !== id));
+    }
+  }
 
   return res.ok;
 }
