@@ -1744,20 +1744,6 @@ dialog.search-dialog[open]::backdrop {
   background: var(--gutter);
 }
 
-.search-dialog input {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--gutter);
-  padding: 9px 12px;
-  font-size: 14px;
-  transition: border-color 160ms ease, background-color 160ms ease;
-}
-
-.search-dialog input:focus {
-  border-color: color-mix(in srgb, var(--ink) 40%, var(--line));
-}
-
 .search-results {
   display: grid;
   gap: 2px;
