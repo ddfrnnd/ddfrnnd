@@ -52,6 +52,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
   const [adminInput, setAdminInput] = useState('');
   const [adminError, setAdminError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [instantReveal, setInstantReveal] = useState(false);
 
   const [selected, setSelected] = useState<SketchEntry | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -65,6 +66,10 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
   const trackRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const movingRef = useRef(true);
+  const adminWrapRef = useRef<HTMLDivElement>(null);
+  const adminInputBoxRef = useRef<HTMLDivElement>(null);
+  const adminShakeTimerRef = useRef<number | undefined>(undefined);
+  const adminRevertTimerRef = useRef<number | undefined>(undefined);
 
   const reload = async (keyOverride?: string) => {
     const activeKey = keyOverride ?? getSavedAdminKey();
@@ -81,6 +86,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     const cached = readCachedSketches();
     if (cached) {
       setSketches(cached);
+      setInstantReveal(true);
       setLoading(false);
     }
     void reload();
@@ -104,7 +110,11 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(adminShakeTimerRef.current);
+      window.clearTimeout(adminRevertTimerRef.current);
+    };
   }, [mode]);
 
   useEffect(() => {
@@ -325,14 +335,59 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     setSelected(null);
   };
 
+  const clearAdminErrorVisuals = () => {
+    window.clearTimeout(adminRevertTimerRef.current);
+    adminRevertTimerRef.current = undefined;
+    adminWrapRef.current?.classList.remove('is-error');
+    adminInputBoxRef.current?.classList.remove('is-error');
+  };
+
+  const triggerAdminShake = (message: string) => {
+    setAdminError(message);
+    const wrap = adminWrapRef.current;
+    const box = adminInputBoxRef.current;
+    if (!wrap || !box) return;
+
+    const cs = getComputedStyle(document.documentElement);
+    const readMs = (name: string, fb: number) => {
+      const v = parseFloat(cs.getPropertyValue(name));
+      return Number.isFinite(v) ? v : fb;
+    };
+
+    wrap.classList.add('is-error');
+    box.classList.add('is-error');
+
+    box.classList.remove('is-shaking');
+    void box.offsetWidth;
+    box.classList.add('is-shaking');
+
+    const shakeMs = readMs('--shake-dur-a', 80) * 2 + readMs('--shake-dur-b', 60) * 2;
+    window.clearTimeout(adminShakeTimerRef.current);
+    adminShakeTimerRef.current = window.setTimeout(() => {
+      box.classList.remove('is-shaking');
+    }, shakeMs + 20);
+
+    window.clearTimeout(adminRevertTimerRef.current);
+    const hold = readMs('--revert-hold', 3000);
+    adminRevertTimerRef.current = window.setTimeout(() => {
+      adminRevertTimerRef.current = undefined;
+      wrap.classList.remove('is-error');
+      box.classList.remove('is-error');
+    }, shakeMs + hold);
+  };
+
   const handleAdminSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const candidate = adminInput.trim();
-    if (!candidate) return;
+    if (!candidate) {
+      triggerAdminShake(t.wrongPassword);
+      return;
+    }
+    clearAdminErrorVisuals();
     setAdminError('');
     const valid = await verifyAdminKey(candidate);
     if (!valid) {
-      setAdminError(t.wrongPassword);
+      triggerAdminShake(t.wrongPassword);
       return;
     }
     setSavedAdminKey(candidate);
@@ -363,6 +418,17 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
       ]
     : sketches.map((entry) => ({ entry, copy: false, key: `main-${entry.id}` }));
 
+  const revealed = !loading;
+  const skelClass = [
+    't-skel',
+    'guest-skel',
+    mode === 'grid' ? 'guest-skel-grid' : '',
+    revealed ? 'is-revealed' : '',
+    instantReveal ? 'is-resetting' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <div ref={rootRef} id="guestbook" className={mode === 'strip' ? 'inset' : 'inset pb-14'}>
       {mode === 'strip' && (
@@ -377,18 +443,25 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
 
       {mode === 'strip' ? (
         <>
-          <div ref={stripRef} className="guest-strip" aria-busy={loading ? 'true' : undefined}>
-            <div ref={trackRef} className="sketches">
-              {loading && sketches.length === 0
-                ? [0, 1, 2, 3].map((slot) => (
-                    <figure key={`skeleton-${slot}`} aria-hidden="true">
-                      <div className="aspect-[8/5] w-full animate-pulse rounded-[10px] border border-[var(--line)] bg-[var(--gutter)]" />
+          <div className={skelClass} data-state={revealed ? 'revealed' : 'loading'} aria-busy={loading ? 'true' : undefined}>
+            <div className={`t-skel-skeleton${!revealed ? ' is-pulsing' : ''}`} aria-hidden="true">
+              <div className="guest-strip">
+                <div className="sketches">
+                  {[0, 1, 2, 3].map((slot) => (
+                    <figure key={`skeleton-${slot}`}>
+                      <div className="aspect-[8/5] w-full rounded-[10px] border border-[var(--line)] bg-[var(--gutter)]" />
                       <figcaption>
                         <span className="inline-block h-[12px] w-16 rounded bg-[var(--gutter)] align-middle" />
                       </figcaption>
                     </figure>
-                  ))
-                : stripCopies.map(({ entry, copy, key }) => (
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="t-skel-content">
+              <div ref={stripRef} className="guest-strip">
+                <div ref={trackRef} className="sketches">
+                  {stripCopies.map(({ entry, copy, key }) => (
                     <figure key={key} aria-hidden={copy ? 'true' : undefined}>
                       <button
                         type="button"
@@ -402,12 +475,14 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
                       <figcaption>{entry.artist}</figcaption>
                     </figure>
                   ))}
+                </div>
+              </div>
+
+              {!loading && sketches.length === 0 && (
+                <p className="mt-2 text-[13px] text-[var(--type-muted)]">{t.emptyStrip}</p>
+              )}
             </div>
           </div>
-
-          {!loading && sketches.length === 0 && (
-            <p className="mt-2 text-[13px] text-[var(--type-muted)]">{t.emptyStrip}</p>
-          )}
 
           {canLoop && (
             <div className="book-foot">
@@ -419,44 +494,49 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
         </>
       ) : (
         <>
-          {loading && sketches.length === 0 ? (
-            <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2" aria-busy="true">
-              {[0, 1, 2, 3].map((slot) => (
-                <figure key={`grid-skeleton-${slot}`} className="m-0" aria-hidden="true">
-                  <div className="aspect-[8/5] w-full animate-pulse rounded-[12px] border border-[var(--line)] bg-[var(--gutter)]" />
-                  <figcaption className="mt-2 flex items-center justify-between gap-2">
-                    <span className="inline-block h-[16px] w-24 rounded bg-[var(--gutter)]" />
-                    <span className="inline-block h-[12px] w-16 rounded bg-[var(--gutter)]" />
-                  </figcaption>
-                </figure>
-              ))}
+          <div className={skelClass} data-state={revealed ? 'revealed' : 'loading'} aria-busy={loading ? 'true' : undefined}>
+            <div className={`t-skel-skeleton${!revealed ? ' is-pulsing' : ''}`} aria-hidden="true">
+              <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((slot) => (
+                  <figure key={`grid-skeleton-${slot}`} className="m-0">
+                    <div className="aspect-[8/5] w-full rounded-[12px] border border-[var(--line)] bg-[var(--gutter)]" />
+                    <figcaption className="mt-2 flex items-center justify-between gap-2">
+                      <span className="inline-block h-[16px] w-24 rounded bg-[var(--gutter)]" />
+                      <span className="inline-block h-[12px] w-16 rounded bg-[var(--gutter)]" />
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
             </div>
-          ) : !loading && sketches.length === 0 ? (
-            <p className="py-12 text-center text-[14px] text-[var(--type-muted)]">
-              {t.emptyGrid}
-            </p>
-          ) : (
-            <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {sketches.map((entry) => (
-                <figure key={entry.id} className="m-0">
-                  <button
-                    type="button"
-                    onClick={() => setSelected(entry)}
-                    aria-label={t.openSketch(entry.artist)}
-                    className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[12px] transition-[filter] hover:brightness-[0.97]"
-                  >
-                    <SketchCanvas entry={entry} width={480} height={300} />
-                  </button>
-                  <figcaption className="mt-2 flex items-center justify-between gap-2 text-[13px] text-[var(--type-muted)]">
-                    <span className="truncate font-[family-name:var(--hand)] text-[20px] leading-[22px] text-[var(--type-body)]">
-                      {entry.artist}
-                    </span>
-                    <span className="font-[family-name:var(--mono)] text-[11px]">{entry.createdAt}</span>
-                  </figcaption>
-                </figure>
-              ))}
+            <div className="t-skel-content">
+              {!loading && sketches.length === 0 ? (
+                <p className="py-12 text-center text-[14px] text-[var(--type-muted)]">
+                  {t.emptyGrid}
+                </p>
+              ) : (
+                <div className="sketches grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {sketches.map((entry) => (
+                    <figure key={entry.id} className="m-0">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(entry)}
+                        aria-label={t.openSketch(entry.artist)}
+                        className="block aspect-[8/5] w-full cursor-zoom-in overflow-hidden rounded-[12px] transition-[filter] hover:brightness-[0.97]"
+                      >
+                        <SketchCanvas entry={entry} width={480} height={300} />
+                      </button>
+                      <figcaption className="mt-2 flex items-center justify-between gap-2 text-[13px] text-[var(--type-muted)]">
+                        <span className="truncate font-[family-name:var(--hand)] text-[20px] leading-[22px] text-[var(--type-body)]">
+                          {entry.artist}
+                        </span>
+                        <span className="font-[family-name:var(--mono)] text-[11px]">{entry.createdAt}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           {canModerate && (isAdmin || showAdminPrompt) && (
             <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5 text-[12.5px] text-[var(--type-muted)]">
@@ -472,38 +552,51 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
                   </button>
                 </>
               ) : (
-                <form onSubmit={handleAdminSubmit} className="flex w-full flex-wrap items-center gap-2">
-                  <input
-                    type="password"
-                    value={adminInput}
-                    onChange={(e) => setAdminInput(e.target.value)}
-                    placeholder={t.adminPlaceholder}
-                    autoFocus
-                    className="h-8 w-48 border border-[var(--line)] bg-[var(--gutter)] px-2.5 text-[13px] text-[var(--ink)]"
-                  />
-                  <button
-                    type="submit"
-                    className="h-8 bg-[var(--ink)] px-3 text-[12.5px] font-medium text-[var(--paper)]"
-                  >
-                    {t.unlock}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAdminPrompt(false);
-                      setAdminError('');
-                      const cleanUrl = new URL(window.location.href);
-                      if (cleanUrl.searchParams.has('admin') || cleanUrl.hash === '#admin') {
-                        cleanUrl.searchParams.delete('admin');
-                        if (cleanUrl.hash === '#admin') cleanUrl.hash = '';
-                        window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-                      }
-                    }}
-                    className="h-8 px-2 hover:text-[var(--ink)]"
-                  >
-                    {t.cancel}
-                  </button>
-                  {adminError && <span className="text-[#b4232a] dark:text-[#ff8989]">{adminError}</span>}
+                <form onSubmit={handleAdminSubmit} className="w-full">
+                  <div ref={adminWrapRef} className="t-input-wrap flex w-full flex-wrap items-center gap-2">
+                    <div
+                      ref={adminInputBoxRef}
+                      className="t-input admin-shake border border-[var(--line)] bg-[var(--gutter)]"
+                    >
+                      <input
+                        type="password"
+                        value={adminInput}
+                        onChange={(e) => {
+                          setAdminInput(e.target.value);
+                          clearAdminErrorVisuals();
+                        }}
+                        placeholder={t.adminPlaceholder}
+                        autoFocus
+                        className="h-8 w-48 border-0 bg-transparent px-2.5 text-[13px] text-[var(--ink)] outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="h-8 bg-[var(--ink)] px-3 text-[12.5px] font-medium text-[var(--paper)]"
+                    >
+                      {t.unlock}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearAdminErrorVisuals();
+                        setShowAdminPrompt(false);
+                        setAdminError('');
+                        const cleanUrl = new URL(window.location.href);
+                        if (cleanUrl.searchParams.has('admin') || cleanUrl.hash === '#admin') {
+                          cleanUrl.searchParams.delete('admin');
+                          if (cleanUrl.hash === '#admin') cleanUrl.hash = '';
+                          window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+                        }
+                      }}
+                      className="h-8 px-2 hover:text-[var(--ink)]"
+                    >
+                      {t.cancel}
+                    </button>
+                    <span className="t-error-msg text-[#b4232a] dark:text-[#ff8989]" role="alert">
+                      {adminError || '\u00a0'}
+                    </span>
+                  </div>
                 </form>
               )}
             </div>
