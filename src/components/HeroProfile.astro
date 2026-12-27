@@ -56,8 +56,9 @@ const t = uiText[locale].hero;
   <button
     type="button"
     class="hire-button"
-    popovertarget="hire-me"
     aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls="hire-me"
     data-hire-trigger
   >
     {t.hireMe}
@@ -66,7 +67,15 @@ const t = uiText[locale].hero;
     </svg>
   </button>
 
-  <div popover id="hire-me" role="dialog" aria-labelledby="hire-title" data-hire-popover>
+  <div
+    id="hire-me"
+    class="t-dropdown"
+    data-origin="bottom-left"
+    role="dialog"
+    aria-labelledby="hire-title"
+    data-hire-popover
+    inert
+  >
     <h3 id="hire-title">{content.hireTitle}</h3>
     <p>{content.hireCopy}</p>
     <div class="hire-actions">
@@ -76,24 +85,28 @@ const t = uiText[locale].hero;
           <path d="M7 7h10v10" /><path d="M7 17 17 7" />
         </svg>
       </a>
-      <button type="button" popovertarget="hire-me" popovertargetaction="hide">{t.notNow}</button>
+      <button type="button" data-hire-close>{t.notNow}</button>
     </div>
-    <div class="hire-email">
+    <div class="hire-email t-copy" data-state="idle" data-copy-wrap>
       <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
       <button
         type="button"
+        class="t-copy-btn"
         data-copy-email={siteConfig.email}
+        data-copy-label={t.copyEmail}
         data-copied-label={t.copied}
         data-copy-fallback={t.pressCtrlC}
         aria-label={t.copyEmail}
-        title={t.copyEmail}
       >
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="t-copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="9" width="12" height="12" rx="2" />
           <path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1" />
         </svg>
+        <svg class="t-copy-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 13l4 4L19 7" />
+        </svg>
       </button>
-      <span role="status" data-copy-status></span>
+      <div class="t-copy-tip" data-state="closed" role="status"><span>{t.copyEmail}</span></div>
     </div>
   </div>
 
@@ -180,53 +193,169 @@ const t = uiText[locale].hero;
 
   const hirePopover = document.querySelector<HTMLElement>('[data-hire-popover]');
   const hireTrigger = document.querySelector<HTMLButtonElement>('[data-hire-trigger]');
-  const copyBtn = document.querySelector<HTMLButtonElement>('[data-copy-email]');
-  const copyStatus = document.querySelector<HTMLElement>('[data-copy-status]');
+  const hireCloseBtn = hirePopover?.querySelector<HTMLButtonElement>('[data-hire-close]');
+  const copyWrap = hirePopover?.querySelector<HTMLElement>('[data-copy-wrap]');
+  const copyBtn = copyWrap?.querySelector<HTMLButtonElement>('.t-copy-btn');
+  const copyTip = copyWrap?.querySelector<HTMLElement>('.t-copy-tip');
+  const copyTipText = copyTip?.querySelector<HTMLElement>('span');
+
+  const readMs = (name: string, fallback: number) => {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+    return Number.isFinite(v) ? v : fallback;
+  };
+
+  let resetCopyState = () => {};
+
+  if (copyWrap && copyBtn && copyTip && copyTipText) {
+    const measureCtx = document.createElement('canvas').getContext('2d');
+    const copyLabel = copyBtn.dataset.copyLabel ?? 'Copy';
+    const copiedLabel = copyBtn.dataset.copiedLabel ?? 'Copied';
+    const fallbackLabel = copyBtn.dataset.copyFallback ?? 'Press Ctrl+C';
+    let hover = false;
+    let openT: number | undefined;
+    let revertT: number | undefined;
+    let swapT: number | undefined;
+
+    const measure = (textValue: string) => {
+      if (!measureCtx) return 72;
+      const cs = getComputedStyle(copyTipText);
+      measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      return Math.ceil(measureCtx.measureText(textValue).width) + 24;
+    };
+
+    const showTip = (on: boolean) => {
+      copyTip.dataset.state = on ? 'open' : 'closed';
+    };
+
+    const setTipLabel = (nextText: string) => {
+      copyTip.style.setProperty('--tip-w', `${measure(nextText)}px`);
+      copyTipText.classList.add('is-swap');
+      window.clearTimeout(swapT);
+      swapT = window.setTimeout(() => {
+        copyTipText.textContent = nextText;
+        copyTipText.classList.remove('is-swap');
+      }, readMs('--copy-text', 180));
+    };
+
+    copyBtn.addEventListener('pointerenter', () => {
+      hover = true;
+      if (copyWrap.dataset.state !== 'copied') {
+        copyTip.style.setProperty('--tip-w', `${measure(copyLabel)}px`);
+      }
+      window.clearTimeout(openT);
+      openT = window.setTimeout(() => showTip(true), 80);
+    });
+
+    copyBtn.addEventListener('pointerleave', () => {
+      hover = false;
+      window.clearTimeout(openT);
+      if (copyWrap.dataset.state !== 'copied') showTip(false);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      window.clearTimeout(revertT);
+      window.clearTimeout(openT);
+      let labelAfter = copiedLabel;
+      try {
+        await navigator.clipboard.writeText(copyBtn.dataset.copyEmail ?? '');
+      } catch {
+        labelAfter = fallbackLabel;
+      }
+      copyWrap.dataset.state = 'copied';
+      showTip(true);
+      setTipLabel(labelAfter);
+      revertT = window.setTimeout(() => {
+        copyWrap.dataset.state = 'idle';
+        setTipLabel(copyLabel);
+        if (!hover) showTip(false);
+      }, readMs('--copy-revert', 1500));
+    });
+
+    copyTip.style.setProperty('--tip-w', `${measure(copyLabel)}px`);
+
+    resetCopyState = () => {
+      hover = false;
+      window.clearTimeout(openT);
+      window.clearTimeout(revertT);
+      window.clearTimeout(swapT);
+      copyWrap.dataset.state = 'idle';
+      showTip(false);
+      copyTipText.classList.remove('is-swap');
+      copyTipText.textContent = copyLabel;
+      copyTip.style.setProperty('--tip-w', `${measure(copyLabel)}px`);
+    };
+  }
 
   if (hirePopover && hireTrigger) {
+    let isOpen = false;
+    let closeTimer: number | undefined;
+
     const place = () => {
-      if (!hirePopover.matches(':popover-open')) return;
       const rect = hireTrigger.getBoundingClientRect();
       const navHeight = document.querySelector<HTMLElement>('.nav')?.offsetHeight ?? 68;
-      if (rect.bottom < navHeight || rect.top > window.innerHeight) {
-        hirePopover.hidePopover();
+      if (isOpen && (rect.bottom < navHeight || rect.top > window.innerHeight)) {
+        closeDropdown();
         return;
       }
       const top = rect.top - 10 - hirePopover.offsetHeight;
       const above = top >= navHeight + 8;
       hirePopover.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 12 - hirePopover.offsetWidth))}px`;
       hirePopover.style.top = `${Math.max(8, Math.min(above ? top : rect.bottom + 10, window.innerHeight - hirePopover.offsetHeight - 8))}px`;
-      hirePopover.style.transformOrigin = above ? 'bottom left' : 'top left';
+      hirePopover.dataset.origin = above ? 'bottom-left' : 'top-left';
     };
 
-    hirePopover.addEventListener('toggle', () => {
-      const open = hirePopover.matches(':popover-open');
-      hireTrigger.setAttribute('aria-expanded', String(open));
-      if (open) {
-        place();
-        window.addEventListener('scroll', place, { passive: true });
-        window.addEventListener('resize', place);
-      } else {
-        window.removeEventListener('scroll', place);
-        window.removeEventListener('resize', place);
-        if (copyStatus) copyStatus.textContent = '';
+    const openDropdown = () => {
+      if (isOpen) return;
+      isOpen = true;
+      window.clearTimeout(closeTimer);
+      place();
+      hirePopover.removeAttribute('inert');
+      hirePopover.classList.remove('is-closing');
+      hirePopover.classList.add('is-open');
+      hireTrigger.setAttribute('aria-expanded', 'true');
+      window.addEventListener('scroll', place, { passive: true });
+      window.addEventListener('resize', place);
+    };
+
+    const closeDropdown = (returnFocus = false) => {
+      if (!isOpen) return;
+      isOpen = false;
+      const closeMs = readMs('--dropdown-close-dur', 150);
+      hirePopover.classList.remove('is-open');
+      hirePopover.classList.add('is-closing');
+      hirePopover.setAttribute('inert', '');
+      hireTrigger.setAttribute('aria-expanded', 'false');
+      window.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
+      resetCopyState();
+      window.clearTimeout(closeTimer);
+      closeTimer = window.setTimeout(() => {
+        hirePopover.classList.remove('is-closing');
+      }, closeMs);
+      if (returnFocus) hireTrigger.focus();
+    };
+
+    hireTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isOpen) closeDropdown();
+      else openDropdown();
+    });
+
+    hireCloseBtn?.addEventListener('click', () => closeDropdown(true));
+
+    document.addEventListener('click', (e) => {
+      if (!isOpen) return;
+      const target = e.target as Node;
+      if (!hirePopover.contains(target) && !hireTrigger.contains(target)) {
+        closeDropdown();
       }
     });
-  }
 
-  if (copyBtn && copyStatus) {
-    let resetTimer: number | undefined;
-    copyBtn.addEventListener('click', async () => {
-      window.clearTimeout(resetTimer);
-      try {
-        await navigator.clipboard.writeText(copyBtn.dataset.copyEmail ?? '');
-        copyStatus.textContent = copyBtn.dataset.copiedLabel ?? 'Copied';
-      } catch {
-        copyStatus.textContent = copyBtn.dataset.copyFallback ?? 'Press Ctrl+C';
+    document.addEventListener('keydown', (e) => {
+      if (isOpen && e.key === 'Escape') {
+        e.preventDefault();
+        closeDropdown(true);
       }
-      resetTimer = window.setTimeout(() => {
-        copyStatus.textContent = '';
-      }, 2200);
     });
   }
 </script>

@@ -1158,12 +1158,12 @@ body::after {
   }
 }
 
-/* Anchored Hire Me Popover (symmetric enter + exit from trigger origin) */
+/* Anchored Hire Me Popover (.t-dropdown owns enter/exit scale & opacity) */
 #hire-me {
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: 19px 19px 12px;
+  padding: 19px 19px 14px;
   width: min(310px, 100vw - 24px);
   max-height: calc(100dvh - 16px);
   background: var(--ink);
@@ -1171,31 +1171,6 @@ body::after {
   border: 0;
   border-radius: 20px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
-  transform-origin: bottom left;
-  opacity: 0;
-  transform: scale(0.9) translateY(6px);
-  transition:
-    opacity 180ms var(--spring-sheet),
-    transform 180ms var(--spring-sheet),
-    overlay 180ms allow-discrete,
-    display 180ms allow-discrete;
-}
-
-#hire-me:popover-open {
-  opacity: 1;
-  transform: scale(1) translateY(0);
-  transition:
-    opacity 250ms var(--spring-sheet),
-    transform 260ms var(--spring-pop),
-    overlay 260ms allow-discrete,
-    display 260ms allow-discrete;
-}
-
-@starting-style {
-  #hire-me:popover-open {
-    opacity: 0;
-    transform: scale(0.88) translateY(6px);
-  }
 }
 
 #hire-me h3 {
@@ -1212,7 +1187,7 @@ body::after {
   line-height: 1.5;
 }
 
-#hire-me button {
+#hire-me .hire-actions button {
   border: 0;
   background: none;
   color: inherit;
@@ -1222,7 +1197,7 @@ body::after {
   transition: opacity 160ms ease;
 }
 
-#hire-me button:hover {
+#hire-me .hire-actions button:hover {
   opacity: 1;
 }
 
@@ -1254,26 +1229,13 @@ body::after {
 
 .hire-email {
   font-size: 13px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .hire-email a:hover,
 .hire-actions button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.hire-email button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-}
-
-.hire-email span {
-  font-size: 11px;
-  transition: opacity 160ms ease, transform 200ms var(--spring-pop);
 }
 
 /* Section headings (Exact Vishal spacing) */
