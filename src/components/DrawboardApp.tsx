@@ -136,6 +136,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
   const padRef = useRef<HTMLCanvasElement>(null);
   const themeBtnRef = useRef<HTMLButtonElement>(null);
   const artistInputRef = useRef<HTMLInputElement>(null);
+  const postBtnRef = useRef<HTMLButtonElement>(null);
 
   const [dark, setDark] = useState(false);
   const [paper, setPaper] = useState<0 | 1 | 2>(2);
@@ -150,6 +151,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
   const [notice, setNotice] = useState('');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [postState, setPostState] = useState<'idle' | 'loading' | 'done'>('idle');
 
   // Use a single ref-backed stroke history to guarantee zero dropped points and zero stale closures
   const historyRef = useRef(createStrokeHistory());
@@ -491,25 +493,58 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
   const handlePublish = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy || !hasVisibleInk) return;
+    const btn = postBtnRef.current;
+    const readMs = (name: string, fallback: number) => {
+      if (!btn) return fallback;
+      const v = parseFloat(getComputedStyle(btn).getPropertyValue(name));
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
     setBusy(true);
     setStatus(t.posting);
+
+    let shownAt: number | null = null;
+    const revealTimer = window.setTimeout(() => {
+      setPostState('loading');
+      shownAt = performance.now();
+    }, readMs('--loading-btn-delay', 300));
+
+    let errorMessage = '';
     try {
       await postSketch({
         artist: artist.trim() || t.anonymous,
         paper,
         strokes: historyRef.current.lines,
       });
-      try {
-        sessionStorage.removeItem(DRAFT_KEY);
-      } catch {}
-      historyRef.current.reset();
-      setArtist('');
-      repaint();
-      window.location.assign(homeGuestbookHref);
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : t.saveFailed);
-      setBusy(false);
+      errorMessage = err instanceof Error ? err.message : t.saveFailed;
     }
+
+    if (shownAt === null) {
+      window.clearTimeout(revealTimer);
+    } else {
+      const left = readMs('--loading-btn-min', 500) - (performance.now() - shownAt);
+      if (left > 0) await sleep(left);
+    }
+
+    if (errorMessage) {
+      setPostState('idle');
+      setStatus(errorMessage);
+      setBusy(false);
+      return;
+    }
+
+    setPostState('done');
+    setStatus('');
+    try {
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {}
+    historyRef.current.reset();
+    setArtist('');
+    repaint();
+    await sleep(650);
+    window.location.assign(homeGuestbookHref);
   };
 
   const currentColorHex = INK_PALETTE[colors[tool]] ?? '#161616';
@@ -814,8 +849,25 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
               aria-label={t.namePlaceholder}
             />
           )}
-          <button type="submit" disabled={emptyCanvas}>
-            {t.postButton}
+          <button
+            ref={postBtnRef}
+            type="submit"
+            className="t-loading-btn"
+            data-state={postState}
+            aria-busy={busy ? 'true' : undefined}
+            disabled={isDrawing || (!hasVisibleInk && !busy)}
+          >
+            <span className="t-loading-btn-label">{t.postButton}</span>
+            <span className="t-loading-btn-icon t-loading-btn-spin" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+            </span>
+            <span className="t-loading-btn-icon t-loading-btn-done" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
           </button>
           {status && <p role="status">{status}</p>}
         </form>
