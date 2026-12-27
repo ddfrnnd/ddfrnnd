@@ -47,7 +47,15 @@ const jsonLd = buildHomeSchema(projects, latestPosts, locale);
     <section id="writing">
       <div class="section-heading inset">
         <h2>{t.writing}</h2>
-        <a class="all-work" href={localizePath('/blog', locale)}>{t.viewAll} →</a>
+        <a class="all-work t-learn" href={localizePath('/blog', locale)}>
+          {t.viewAll}
+          <span class="t-learn-chevron" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8" />
+              <path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12" />
+            </svg>
+          </span>
+        </a>
       </div>
       <div class="blog-list blog-list-compact inset">
         {latestPosts.map(({ slug, entry: post }) => (
