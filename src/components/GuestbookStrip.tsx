@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { readCssMs } from '../lib/css-tokens';
 import { renderSketch, type SketchEntry } from '../lib/drawboard-ink';
 import {
   fetchSketches,
@@ -348,12 +349,6 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     const box = adminInputBoxRef.current;
     if (!wrap || !box) return;
 
-    const cs = getComputedStyle(document.documentElement);
-    const readMs = (name: string, fb: number) => {
-      const v = parseFloat(cs.getPropertyValue(name));
-      return Number.isFinite(v) ? v : fb;
-    };
-
     wrap.classList.add('is-error');
     box.classList.add('is-error');
 
@@ -361,14 +356,14 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     void box.offsetWidth;
     box.classList.add('is-shaking');
 
-    const shakeMs = readMs('--shake-dur-a', 80) * 2 + readMs('--shake-dur-b', 60) * 2;
+    const shakeMs = readCssMs('--shake-dur-a', 80) * 2 + readCssMs('--shake-dur-b', 60) * 2;
     window.clearTimeout(adminShakeTimerRef.current);
     adminShakeTimerRef.current = window.setTimeout(() => {
       box.classList.remove('is-shaking');
     }, shakeMs + 20);
 
     window.clearTimeout(adminRevertTimerRef.current);
-    const hold = readMs('--revert-hold', 3000);
+    const hold = readCssMs('--revert-hold', 3000);
     adminRevertTimerRef.current = window.setTimeout(() => {
       adminRevertTimerRef.current = undefined;
       wrap.classList.remove('is-error');

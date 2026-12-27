@@ -159,6 +159,8 @@ const t = uiText[locale].hero;
 </section>
 
 <script>
+  import { readCssMs } from '../lib/css-tokens';
+
   const ageEl = document.querySelector<HTMLElement>('.profile-age');
   if (ageEl?.dataset.birth) {
     const valueEl = ageEl.querySelector<HTMLElement>('[data-age-value]');
@@ -199,11 +201,6 @@ const t = uiText[locale].hero;
   const copyTip = copyWrap?.querySelector<HTMLElement>('.t-copy-tip');
   const copyTipText = copyTip?.querySelector<HTMLElement>('span');
 
-  const readMs = (name: string, fallback: number) => {
-    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
-    return Number.isFinite(v) ? v : fallback;
-  };
-
   let resetCopyState = () => {};
 
   if (copyWrap && copyBtn && copyTip && copyTipText) {
@@ -234,7 +231,7 @@ const t = uiText[locale].hero;
       swapT = window.setTimeout(() => {
         copyTipText.textContent = nextText;
         copyTipText.classList.remove('is-swap');
-      }, readMs('--copy-text', 180));
+      }, readCssMs('--copy-text', 180));
     };
 
     copyBtn.addEventListener('pointerenter', () => {
@@ -252,23 +249,27 @@ const t = uiText[locale].hero;
       if (copyWrap.dataset.state !== 'copied') showTip(false);
     });
 
-    copyBtn.addEventListener('click', async () => {
+    copyBtn.addEventListener('click', () => {
       window.clearTimeout(revertT);
       window.clearTimeout(openT);
-      let labelAfter = copiedLabel;
-      try {
-        await navigator.clipboard.writeText(copyBtn.dataset.copyEmail ?? '');
-      } catch {
-        labelAfter = fallbackLabel;
-      }
       copyWrap.dataset.state = 'copied';
       showTip(true);
-      setTipLabel(labelAfter);
+      setTipLabel(copiedLabel);
+
+      const email = copyBtn.dataset.copyEmail ?? '';
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(email).catch(() => {
+          setTipLabel(fallbackLabel);
+        });
+      } else {
+        setTipLabel(fallbackLabel);
+      }
+
       revertT = window.setTimeout(() => {
         copyWrap.dataset.state = 'idle';
         setTipLabel(copyLabel);
         if (!hover) showTip(false);
-      }, readMs('--copy-revert', 1500));
+      }, readCssMs('--copy-revert', 1500));
     });
 
     copyTip.style.setProperty('--tip-w', `${measure(copyLabel)}px`);
@@ -320,7 +321,7 @@ const t = uiText[locale].hero;
     const closeDropdown = (returnFocus = false) => {
       if (!isOpen) return;
       isOpen = false;
-      const closeMs = readMs('--dropdown-close-dur', 150);
+      const closeMs = readCssMs('--dropdown-close-dur', 150);
       hirePopover.classList.remove('is-open');
       hirePopover.classList.add('is-closing');
       hirePopover.setAttribute('inert', '');

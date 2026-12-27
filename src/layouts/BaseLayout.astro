@@ -200,6 +200,7 @@ const searchEntries = [
 
     <script>
       import { STORAGE_KEYS } from '../data/site';
+      import { readCssMs, readCssNumber } from '../lib/css-tokens';
       import { attachTheme } from '../lib/theme';
 
       const nav = document.querySelector<HTMLElement>('[data-site-nav]');
@@ -249,13 +250,10 @@ const searchEntries = [
         let clearing = false;
         let clearFrame = 0;
 
-        const readNum = (name: string, fb: number) => {
-          const v = parseFloat(getComputedStyle(root).getPropertyValue(name));
-          return Number.isFinite(v) ? v : fb;
-        };
-
         const bezier = (str: string) => {
-          const m = String(str).match(/cubic-bezier\(([-\d.]+),\s*([-\d.]+),\s*([-\d.]+),\s*([-\d.]+)\)/);
+          const m = String(str).match(
+            /cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/,
+          );
           if (!m) return (t: number) => t;
           const [x1, y1, x2, y2] = m.slice(1).map(parseFloat);
           const cx = 3 * x1;
@@ -311,7 +309,7 @@ const searchEntries = [
           const rgb = isDark ? '255,255,255' : '0,0,0';
           const w = searchClearWrap.clientWidth || 280;
           const padLeft = parseFloat(getComputedStyle(searchInput).paddingLeft) || 12;
-          const spread = readNum('--glow-spread', 1.5);
+          const spread = readCssNumber('--glow-spread', 1.5, root);
           const layers: string[] = [];
           let x = 0;
           text.split(/(\s+)/).forEach((seg) => {
@@ -353,15 +351,15 @@ const searchEntries = [
           clearing = true;
           mirror.textContent = searchInput.value.replace(/ /g, '\u00a0');
 
-          const total = readNum('--clear-dur', 1000);
-          const outDur = readNum('--clear-out-dur', 400);
-          const inDur = readNum('--clear-in-dur', 400);
-          const outFly = readNum('--clear-out-fly', 12);
-          const inFly = readNum('--clear-in-fly', 12);
-          const blur = readNum('--clear-blur', 2);
-          const delay = readNum('--glow-delay', 50);
-          const peakAt = readNum('--glow-peak-at', 0.15);
-          const gOp = readNum('--glow-opacity', 0.42);
+          const total = readCssMs('--clear-dur', 1000, root);
+          const outDur = readCssMs('--clear-out-dur', 400, root);
+          const inDur = readCssMs('--clear-in-dur', 400, root);
+          const outFly = readCssNumber('--clear-out-fly', 12, root);
+          const inFly = readCssNumber('--clear-in-fly', 12, root);
+          const blur = readCssNumber('--clear-blur', 2, root);
+          const delay = readCssMs('--glow-delay', 50, root);
+          const peakAt = readCssNumber('--glow-peak-at', 0.15, root);
+          const gOp = readCssNumber('--glow-opacity', 0.42, root);
           const easeOut = bezier(getComputedStyle(root).getPropertyValue('--clear-out-ease'));
           const easeIn = bezier(getComputedStyle(root).getPropertyValue('--clear-in-ease'));
 

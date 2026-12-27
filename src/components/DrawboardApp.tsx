@@ -29,6 +29,7 @@ import {
   type PaperPreset,
 } from '../lib/stroke-history';
 import { postSketch } from '../lib/guestbook-store';
+import { readCssMs } from '../lib/css-tokens';
 import { attachTheme } from '../lib/theme';
 import { siteConfig } from '../data/site';
 import { localizePath, uiText, type Locale } from '../lib/i18n';
@@ -493,12 +494,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
   const handlePublish = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy || !hasVisibleInk) return;
-    const btn = postBtnRef.current;
-    const readMs = (name: string, fallback: number) => {
-      if (!btn) return fallback;
-      const v = parseFloat(getComputedStyle(btn).getPropertyValue(name));
-      return Number.isFinite(v) ? v : fallback;
-    };
+    const btn = postBtnRef.current ?? document.documentElement;
     const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
     setBusy(true);
@@ -508,7 +504,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
     const revealTimer = window.setTimeout(() => {
       setPostState('loading');
       shownAt = performance.now();
-    }, readMs('--loading-btn-delay', 300));
+    }, readCssMs('--loading-btn-delay', 300, btn));
 
     let errorMessage = '';
     try {
@@ -524,7 +520,7 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
     if (shownAt === null) {
       window.clearTimeout(revealTimer);
     } else {
-      const left = readMs('--loading-btn-min', 500) - (performance.now() - shownAt);
+      const left = readCssMs('--loading-btn-min', 500, btn) - (performance.now() - shownAt);
       if (left > 0) await sleep(left);
     }
 
