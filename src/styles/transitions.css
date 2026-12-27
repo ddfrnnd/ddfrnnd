@@ -1,0 +1,557 @@
+/* transitions-dev — shared motion tokens and installed t-* recipes.
+   Every recipe preserves its prefers-reduced-motion guard verbatim. */
+
+:root {
+  /* Motion tokens — shared scale */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
+
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --distance-large: 30px;
+
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+  --scale-tiny: 0.99;
+
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  --blur-large: 8px;
+
+  /* 05 — Menu dropdown */
+  --dropdown-open-dur: 250ms;
+  --dropdown-close-dur: 150ms;
+  --dropdown-pre-scale: 0.97;
+  --dropdown-closing-scale: 0.99;
+  --dropdown-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 12 — Error state shake */
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --shake-dur-a: 80ms;
+  --shake-dur-b: 60ms;
+  --shake-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --revert-hold: 3000ms;
+  --revert-dur: 280ms;
+
+  /* 13 — Input clear with dissolve */
+  --clear-dur: 1000ms;
+  --clear-out-dur: 400ms;
+  --clear-in-dur: 400ms;
+  --clear-out-fly: 12px;
+  --clear-in-fly: 12px;
+  --clear-out-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --clear-in-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --clear-blur: 2px;
+  --glow-delay: 50ms;
+  --glow-peak-at: 0.15;
+  --glow-opacity: 0.42;
+  --glow-spread: 1.5;
+
+  /* 14 — Skeleton loader and reveal */
+  --pulse-dur: 1000ms;
+  --pulse-count: infinite;
+  --pulse-min: 0.5;
+  --reveal-dur: 400ms;
+  --reveal-blur: 2px;
+  --reveal-ease: ease-in-out;
+
+  /* 24 — Learn more hover */
+  --learn-shift: 2px;
+  --learn-spread: 8deg;
+  --learn-in: 350ms;
+  --learn-out: 350ms;
+  --learn-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 40 — Button loading */
+  --loading-btn-swap: 200ms;
+  --loading-btn-blur: 2px;
+  --loading-btn-scale-from: 0.6;
+  --loading-btn-spin: 700ms;
+  --loading-btn-delay: 300ms;
+  --loading-btn-min: 500ms;
+  --loading-btn-ease: ease-in-out;
+
+  /* 53 — Copy to clipboard */
+  --copy-dur: 300ms;
+  --copy-scale: 0.25;
+  --copy-blur: 4px;
+  --copy-text: 180ms;
+  --copy-tip: 240ms;
+  --copy-revert: 1500ms;
+  --copy-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] {
+  --glow-opacity: 0.85;
+}
+
+/* ── 05 · Menu dropdown ───────────────────────────────────────── */
+.t-dropdown {
+  transform-origin: top left;
+  transform: scale(var(--dropdown-pre-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dropdown-open-dur) var(--dropdown-ease),
+    opacity   var(--dropdown-open-dur) var(--dropdown-ease);
+  will-change: transform, opacity;
+}
+.t-dropdown[data-origin="top-right"]     { transform-origin: top right; }
+.t-dropdown[data-origin="top-center"]    { transform-origin: top center; }
+.t-dropdown[data-origin="bottom-left"]   { transform-origin: bottom left; }
+.t-dropdown[data-origin="bottom-center"] { transform-origin: bottom center; }
+.t-dropdown[data-origin="bottom-right"]  { transform-origin: bottom right; }
+
+.t-dropdown.is-open {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-dropdown.is-closing {
+  transform: scale(var(--dropdown-closing-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dropdown-close-dur) var(--dropdown-ease),
+    opacity   var(--dropdown-close-dur) var(--dropdown-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-dropdown { transition: none !important; }
+}
+
+/* ── 12 · Error state shake ───────────────────────────────────── */
+.t-input {
+  transition: border-color 150ms ease-out;
+  will-change: transform;
+}
+.t-input.is-error {
+  transition: border-color var(--revert-dur, 280ms) ease-out;
+}
+
+.t-error-msg {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity    var(--revert-dur, 280ms) ease-out,
+    visibility 0s linear var(--revert-dur, 280ms);
+}
+.t-input-wrap.is-error .t-error-msg {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity    var(--revert-dur, 280ms) ease-out,
+    visibility 0s linear 0s;
+}
+
+.t-input.is-shaking {
+  animation: t-input-shake calc(
+      var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2
+    ) linear;
+}
+@keyframes t-input-shake {
+  0%      { transform: translateX(0);                                 animation-timing-function: var(--shake-ease); }
+  28.57%  { transform: translateX(var(--shake-distance));             animation-timing-function: var(--shake-ease); }
+  57.14%  { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--shake-ease); }
+  78.57%  { transform: translateX(var(--shake-overshoot));            animation-timing-function: var(--shake-ease); }
+  100%    { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-input { animation: none !important; transform: none !important; }
+}
+
+/* ── 13 · Input clear with dissolve ───────────────────────────── */
+.t-clear {
+  position: relative;
+  overflow: hidden;
+}
+.t-clear-mirror,
+.t-clear-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  z-index: 2;
+}
+.t-clear-mirror { opacity: 0; }
+.t-clear.has-value .t-clear-mirror,
+.t-clear.is-clearing .t-clear-mirror { opacity: 1; }
+.t-clear.has-value > input,
+.t-clear.is-clearing > input {
+  -webkit-text-fill-color: transparent;
+}
+.t-clear.has-value .t-clear-placeholder { opacity: 0; }
+.t-clear-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+  mix-blend-mode: multiply;
+}
+[data-theme="dark"] .t-clear-glow {
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-clear-glow { opacity: 0 !important; }
+}
+
+/* ── 14 · Skeleton loader and reveal ──────────────────────────── */
+.t-skel { position: relative; }
+.t-skel-skeleton,
+.t-skel-content {
+  position: absolute;
+  inset: 0;
+}
+
+.t-skel-skeleton {
+  z-index: 1;
+  opacity: 1;
+  filter: blur(0);
+  transition:
+    opacity var(--reveal-dur) var(--reveal-ease),
+    filter  var(--reveal-dur) var(--reveal-ease);
+}
+.t-skel-content {
+  z-index: 2;
+  opacity: 0;
+  filter: blur(var(--reveal-blur));
+  transition:
+    opacity var(--reveal-dur) var(--reveal-ease),
+    filter  var(--reveal-dur) var(--reveal-ease);
+}
+.t-skel.is-revealed .t-skel-skeleton {
+  opacity: 0;
+  filter: blur(var(--reveal-blur));
+  pointer-events: none;
+}
+.t-skel.is-revealed .t-skel-content {
+  opacity: 1;
+  filter: blur(0);
+}
+.t-skel.is-resetting .t-skel-skeleton,
+.t-skel.is-resetting .t-skel-content {
+  transition: none !important;
+}
+
+.t-skel-skeleton.is-pulsing > * {
+  animation: t-skel-pulse var(--pulse-dur) ease-in-out var(--pulse-count);
+}
+@keyframes t-skel-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: var(--pulse-min); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-skel-skeleton, .t-skel-content {
+    transition: none !important;
+  }
+  .t-skel-skeleton.is-pulsing > * { animation: none !important; }
+}
+
+/* ── 24 · Learn more hover ────────────────────────────────────── */
+.t-learn-chevron {
+  display: inline-flex;
+  transform: translateX(0);
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+.t-learn-arm {
+  transform-box: view-box;
+  transform-origin: 10px 8px;
+  vector-effect: non-scaling-stroke;
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+.t-learn:hover .t-learn-chevron { transform: translateX(var(--learn-shift)); transition-duration: var(--learn-in); }
+.t-learn:hover .t-learn-arm { transition-duration: var(--learn-in); }
+.t-learn:hover .t-learn-arm-top { transform: rotate(var(--learn-spread)); }
+.t-learn:hover .t-learn-arm-bot { transform: rotate(calc(var(--learn-spread) * -1)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .t-learn-chevron, .t-learn-arm { transition: none !important; }
+}
+
+/* ── 40 · Button loading ──────────────────────────────────────── */
+.t-loading-btn { position: relative; }
+.t-loading-btn-label,
+.t-loading-btn-icon {
+  transition:
+    opacity var(--loading-btn-swap) var(--loading-btn-ease),
+    scale var(--loading-btn-swap) var(--loading-btn-ease),
+    filter var(--loading-btn-swap) var(--loading-btn-ease);
+}
+.t-loading-btn-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  scale: var(--loading-btn-scale-from);
+  filter: blur(var(--loading-btn-blur));
+  pointer-events: none;
+}
+.t-loading-btn[data-state="loading"] .t-loading-btn-label,
+.t-loading-btn[data-state="done"] .t-loading-btn-label {
+  opacity: 0;
+  scale: var(--loading-btn-scale-from);
+  filter: blur(var(--loading-btn-blur));
+}
+.t-loading-btn[data-state="loading"] .t-loading-btn-spin,
+.t-loading-btn[data-state="done"] .t-loading-btn-done {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
+}
+.t-loading-btn[aria-busy="true"] { cursor: progress; }
+.t-loading-btn-spin svg { animation: t-loading-btn-spin var(--loading-btn-spin) linear infinite; }
+@keyframes t-loading-btn-spin { to { rotate: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .t-loading-btn-label,
+  .t-loading-btn-icon { scale: none !important; filter: none !important; }
+}
+
+/* ── 53 · Copy to clipboard ───────────────────────────────────── */
+.t-copy { position: relative; display: flex; align-items: center; gap: 4px; }
+.t-copy-btn {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: #f4f4f4;
+  color: #5e6073;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.t-copy-btn:hover { background: #f1f1f1; color: #17181c; }
+.t-copy-btn svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  height: 15px;
+  transform-origin: center;
+  transition:
+    opacity var(--copy-dur) var(--copy-ease),
+    transform var(--copy-dur) var(--copy-ease),
+    filter var(--copy-dur) var(--copy-ease);
+}
+.t-copy-icon,
+.t-copy[data-state="copied"] .t-copy-check {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  filter: blur(0);
+}
+.t-copy-check,
+.t-copy[data-state="copied"] .t-copy-icon {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(var(--copy-scale));
+  filter: blur(var(--copy-blur));
+}
+
+.t-copy-tip {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 8px);
+  box-sizing: border-box;
+  width: var(--tip-w, auto);
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 40px;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: #fff;
+  color: #17181c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 150ms var(--copy-ease),
+    visibility 0s linear 150ms,
+    width var(--copy-tip) var(--copy-ease);
+}
+.t-copy-tip[data-state="open"] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 150ms var(--copy-ease) 50ms,
+    visibility 0s linear 50ms,
+    width var(--copy-tip) var(--copy-ease);
+}
+.t-copy[data-state="copied"] .t-copy-tip[data-state="open"] {
+  transition:
+    opacity 150ms var(--copy-ease),
+    visibility 0s linear,
+    width var(--copy-tip) var(--copy-ease);
+}
+.t-copy-tip span {
+  display: inline-block;
+  transition:
+    opacity var(--copy-text) var(--copy-ease),
+    filter var(--copy-text) var(--copy-ease);
+}
+.t-copy-tip span.is-swap { opacity: 0; filter: blur(2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .t-copy-btn svg,
+  .t-copy-tip,
+  .t-copy-tip span { transition-property: opacity, visibility !important; }
+  .t-copy-btn svg { transform: translate(-50%, -50%) !important; filter: none !important; }
+  .t-copy-tip span.is-swap { filter: none; }
+}
+
+/* ── Site integration adapters (theme-aware sizing & colors) ──── */
+
+/* Hire Me anchored dropdown & copy button on inverted surface */
+#hire-me.t-dropdown {
+  z-index: 40;
+  overflow: visible;
+}
+#hire-me .hire-email.t-copy {
+  display: inline-flex;
+  gap: 8px;
+}
+#hire-me .hire-email .t-copy-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--paper) 12%, transparent);
+  color: var(--paper);
+  opacity: 1;
+}
+#hire-me .hire-email .t-copy-btn:hover {
+  background: color-mix(in srgb, var(--paper) 20%, transparent);
+  color: var(--paper);
+}
+#hire-me .hire-email .t-copy-tip {
+  right: 0;
+  height: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16), 0 0 0 1px var(--line);
+}
+
+/* Drawboard skeleton reveal: keep dynamic flow height when revealed */
+.guest-skel.t-skel {
+  min-height: 150px;
+}
+.guest-skel.guest-skel-grid.t-skel {
+  min-height: 240px;
+}
+.guest-skel.t-skel.is-revealed {
+  min-height: 0;
+}
+.guest-skel.t-skel.is-revealed .t-skel-content {
+  position: relative;
+}
+.guest-skel.t-skel .t-skel-skeleton {
+  overflow: hidden;
+}
+
+/* Admin unlock input shake error border */
+.admin-shake.t-input.is-error {
+  border-color: #dc2626;
+}
+[data-theme="dark"] .admin-shake.t-input.is-error {
+  border-color: #f87171;
+}
+
+/* Search dialog clear-with-dissolve field */
+.search-clear.t-clear {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--gutter);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.search-clear.t-clear:focus-within {
+  border-color: color-mix(in srgb, var(--ink) 40%, var(--line));
+}
+.search-clear.t-clear > input {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 9px 36px 9px 12px;
+  font-size: 14px;
+  color: var(--ink);
+  caret-color: var(--ink);
+  outline: none;
+}
+.search-clear.t-clear > input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-clear .t-clear-mirror,
+.search-clear .t-clear-placeholder {
+  padding: 9px 36px 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.search-clear .t-clear-mirror {
+  color: var(--ink);
+}
+.search-clear .t-clear-placeholder {
+  color: var(--type-muted);
+}
+.search-clear .t-clear-btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 4;
+  transform: translateY(-50%) scale(0.86);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--type-muted);
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 140ms ease, transform 160ms var(--ease-smooth-out), background-color 140ms ease, color 140ms ease;
+}
+.search-clear.has-value .t-clear-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+.search-clear .t-clear-btn:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+/* Learn-more inline alignment */
+.t-learn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
