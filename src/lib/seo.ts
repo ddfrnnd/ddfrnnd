@@ -13,7 +13,8 @@ export { escapeXml };
 
 export const PERSON_ID = `${siteConfig.url}/#person`;
 export const WEBSITE_ID = `${siteConfig.url}/#website`;
-export const DEFAULT_OG_IMAGE = siteConfig.avatar;
+export const PROFILE_IMAGE_ID = `${siteConfig.url}/#profile-image`;
+export const DEFAULT_OG_IMAGE = siteConfig.avatarHighRes;
 
 export interface BreadcrumbItem {
   name: string;
@@ -26,6 +27,19 @@ export function absoluteUrl(path: string): string {
 
 export function safeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
+export function buildProfileImageSchema() {
+  const url = absoluteUrl(siteConfig.avatarHighRes);
+  return {
+    '@type': 'ImageObject',
+    '@id': PROFILE_IMAGE_ID,
+    url,
+    contentUrl: url,
+    width: 800,
+    height: 800,
+    caption: siteConfig.name,
+  };
 }
 
 export function buildPersonSchema(locale: Locale = 'en') {
@@ -44,7 +58,7 @@ export function buildPersonSchema(locale: Locale = 'en') {
     jobTitle: content.role,
     description: content.description,
     url: `${siteConfig.url}/`,
-    image: absoluteUrl(siteConfig.avatar),
+    image: { '@id': PROFILE_IMAGE_ID },
     email: `mailto:${siteConfig.email}`,
     address: {
       '@type': 'PostalAddress',
@@ -106,7 +120,12 @@ export function buildBreadcrumbSchema(items: BreadcrumbItem[]) {
 export function buildGraph(extraNodes: Record<string, unknown>[] = [], locale: Locale = 'en') {
   return {
     '@context': 'https://schema.org',
-    '@graph': [buildWebSiteSchema(locale), buildPersonSchema(locale), ...extraNodes],
+    '@graph': [
+      buildWebSiteSchema(locale),
+      buildProfileImageSchema(),
+      buildPersonSchema(locale),
+      ...extraNodes,
+    ],
   };
 }
 
@@ -156,6 +175,8 @@ export function buildHomeSchema(
         description: content.description,
         isPartOf: { '@id': WEBSITE_ID },
         mainEntity: { '@id': PERSON_ID },
+        primaryImageOfPage: { '@id': PROFILE_IMAGE_ID },
+        image: { '@id': PROFILE_IMAGE_ID },
         ...(hasPart.length > 0 ? { hasPart } : {}),
         inLanguage: locale,
       },
@@ -262,6 +283,8 @@ export function buildResumeSchema(locale: Locale = 'en') {
         description: t.resume.pageDescription,
         isPartOf: { '@id': WEBSITE_ID },
         mainEntity: { '@id': PERSON_ID },
+        primaryImageOfPage: { '@id': PROFILE_IMAGE_ID },
+        image: { '@id': PROFILE_IMAGE_ID },
         inLanguage: locale,
       },
       buildBreadcrumbSchema([

@@ -28,6 +28,7 @@ export const siteConfig = {
   location: 'Tegal, Indonesia',
   availability: 'Open to work',
   avatar: '/images/profile-square.webp',
+  avatarHighRes: '/images/profile-og.jpg',
   // Drop a PDF at public/resume.pdf and change this to '/resume.pdf' anytime, or keep '/resume' for the built-in printable CV page.
   resumeUrl: '/resume.pdf',
   // Set to your birthday ("YYYY-MM-DD") to show the live age counter, or null to hide it.
