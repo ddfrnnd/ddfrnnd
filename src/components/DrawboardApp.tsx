@@ -560,11 +560,40 @@ export default function DrawboardApp({ locale = 'en' }: DrawboardProps) {
         </a>
         <div className="lang-switch" data-locale={locale} role="group" aria-label={navT.languageLabel}>
           <span className="lang-thumb" aria-hidden="true" />
-          <a href={enDrawboardHref} hrefLang="en" aria-current={locale === 'en' ? 'page' : undefined}>
-            EN
+          <a
+            href={enDrawboardHref}
+            hrefLang="en"
+            aria-current={locale === 'en' ? 'page' : undefined}
+            aria-label="English"
+            title="English"
+          >
+            <svg className="lang-flag" viewBox="0 0 24 18" aria-hidden="true">
+              <rect width="24" height="18" fill="#ffffff" />
+              <path fill="#c82333" d="M0 0h24v2.6H0zm0 5.14h24v2.6H0zm0 5.14h24v2.6H0zm0 5.14h24V18H0z" />
+              <rect width="11" height="10.28" fill="#2b4580" />
+              <g fill="#ffffff">
+                <circle cx="2.75" cy="2.6" r="0.8" />
+                <circle cx="5.5" cy="2.6" r="0.8" />
+                <circle cx="8.25" cy="2.6" r="0.8" />
+                <circle cx="4.1" cy="5.14" r="0.8" />
+                <circle cx="6.9" cy="5.14" r="0.8" />
+                <circle cx="2.75" cy="7.68" r="0.8" />
+                <circle cx="5.5" cy="7.68" r="0.8" />
+                <circle cx="8.25" cy="7.68" r="0.8" />
+              </g>
+            </svg>
           </a>
-          <a href={idDrawboardHref} hrefLang="id" aria-current={locale === 'id' ? 'page' : undefined}>
-            ID
+          <a
+            href={idDrawboardHref}
+            hrefLang="id"
+            aria-current={locale === 'id' ? 'page' : undefined}
+            aria-label="Bahasa Indonesia"
+            title="Bahasa Indonesia"
+          >
+            <svg className="lang-flag" viewBox="0 0 24 18" aria-hidden="true">
+              <rect width="24" height="9" fill="#ce1126" />
+              <rect y="9" width="24" height="9" fill="#ffffff" />
+            </svg>
           </a>
         </div>
         <a className="chip" href={galleryHref}>

@@ -596,20 +596,46 @@ body::after {
   align-items: center;
   justify-content: center;
   height: 24px;
-  min-width: 29px;
+  min-width: 30px;
   padding: 0 7px;
   border-radius: 6px;
   color: var(--type-muted);
-  transition: color 180ms var(--spring-sheet);
+  transition: opacity 180ms var(--spring-sheet);
 }
 
-.lang-switch a:hover {
-  color: var(--ink);
+.lang-flag {
+  display: block;
+  width: 16px;
+  height: 12px;
+  border-radius: 2.5px;
+  overflow: hidden;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  opacity: 0.45;
+  filter: saturate(0.65);
+  transition:
+    opacity 180ms var(--spring-sheet),
+    filter 180ms var(--spring-sheet);
 }
 
-.lang-switch a[aria-current="page"] {
-  color: var(--ink);
-  font-weight: 600;
+[data-theme="dark"] .lang-flag {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+}
+
+.lang-switch a:focus-visible .lang-flag {
+  opacity: 0.9;
+  filter: saturate(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lang-switch a:hover .lang-flag {
+    opacity: 0.9;
+    filter: saturate(1);
+  }
+}
+
+.lang-switch a[aria-current="page"] .lang-flag {
+  opacity: 1;
+  filter: saturate(1);
 }
 
 .menu-toggle {
@@ -658,9 +684,8 @@ body::after {
   }
   .lang-switch a {
     height: 26px;
-    min-width: 26px;
+    min-width: 28px;
     padding: 0 6px;
-    font-size: 10.5px;
   }
   .theme-pill {
     display: flex;
