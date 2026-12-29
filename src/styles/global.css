@@ -709,6 +709,7 @@ body::after {
     opacity: 0;
     transform: scale3d(0.94, 0.94, 1) translate3d(0, -6px, 0);
     transform-origin: top right;
+    will-change: transform, opacity;
     transition:
       opacity 170ms var(--spring-sheet),
       transform 170ms var(--spring-sheet),
@@ -1370,8 +1371,7 @@ body::after {
 #projects,
 #experience,
 #education,
-#writing,
-#guestbook {
+#writing {
   content-visibility: auto;
   contain-intrinsic-size: auto 420px;
 }
@@ -1642,6 +1642,10 @@ body::after {
 .guest-strip .sketches {
   display: flex;
   width: max-content;
+}
+
+.guest-strip .sketches.is-looping {
+  will-change: transform;
 }
 
 .guest-strip figure {

@@ -132,9 +132,10 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     } else if (dialog.open) {
       dialog.close();
     }
+    rootRef.current?.dispatchEvent(new CustomEvent('guestbook-sync'));
   }, [selected]);
 
-  // Exact Vishal seamless infinite horizontal auto-scroll loop for strip mode
+  // GPU-composited 60/120fps infinite marquee with seamless native touch/wheel scroll handoff
   useEffect(() => {
     if (mode !== 'strip' || !sketches.length) return;
     const strip = stripRef.current;
@@ -142,76 +143,144 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     const root = rootRef.current;
     if (!strip || !track || !root) return;
 
+    const PX_PER_MS = 0.028;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let span = 0;
-    let loopStart = 0;
-    let position = 0;
-    let frame = 0;
-    let previous = 0;
+    let offset = 0;
+    let anim: Animation | null = null;
+    let manual = false;
     let near = true;
     let hovered = false;
     let focused = false;
     let touching = false;
     let resumeTimer: number | undefined;
 
-    const wrap = (x: number) => {
-      if (!span) return x;
-      if (x < loopStart) return x + span;
-      if (x >= loopStart + span) return x - span;
-      return x;
+    const normalize = (x: number) => {
+      if (!span) return 0;
+      return ((x % span) + span) % span;
     };
 
-    const tick = (now: number) => {
-      if (previous) {
-        position = wrap(position + Math.min(now - previous, 60) * 0.026);
-        strip.scrollLeft = position;
+    const readAnimOffset = () => {
+      if (!anim || !span) return offset;
+      const t = Number(anim.currentTime ?? 0);
+      if (!Number.isFinite(t)) return offset;
+      return normalize(t * PX_PER_MS);
+    };
+
+    const shouldPlay = () =>
+      Boolean(
+        span &&
+          canLoop &&
+          !manual &&
+          movingRef.current &&
+          near &&
+          !hovered &&
+          !focused &&
+          !touching &&
+          !resumeTimer &&
+          !reduced.matches &&
+          !document.hidden &&
+          !document.querySelector('.switching-theme,dialog[open]')
+      );
+
+    const stopAnim = () => {
+      if (!anim) return;
+      offset = readAnimOffset();
+      anim.cancel();
+      anim = null;
+    };
+
+    const ensureAnim = () => {
+      if (!span || !canLoop || manual || typeof track.animate !== 'function') return;
+      if (!anim) {
+        strip.scrollLeft = span;
+        anim = track.animate(
+          [
+            { transform: 'translate3d(0, 0, 0)' },
+            { transform: `translate3d(${-span}px, 0, 0)` },
+          ],
+          {
+            duration: span / PX_PER_MS,
+            iterations: Infinity,
+            easing: 'linear',
+          }
+        );
+        anim.currentTime = offset / PX_PER_MS;
       }
-      previous = now;
-      frame = requestAnimationFrame(tick);
+      if (shouldPlay()) {
+        if (anim.playState !== 'running') anim.play();
+      } else if (anim.playState === 'running') {
+        offset = readAnimOffset();
+        anim.pause();
+      }
     };
 
     const sync = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      previous = 0;
-      position = strip.scrollLeft;
-      if (!span || !movingRef.current || !near || hovered || focused || touching || resumeTimer) return;
-      if (!document.hidden && !document.querySelector('.switching-theme,dialog[open]')) {
-        frame = requestAnimationFrame(tick);
+      if (!span || !canLoop) {
+        stopAnim();
+        return;
       }
+      if (manual) return;
+      ensureAnim();
     };
 
-    const measure = () => {
-      const firstCard = track.firstElementChild as HTMLElement | null;
-      const cardWidth = firstCard?.offsetWidth || 200;
-      const totalWidth = sketches.length * cardWidth;
-      const viewport = strip.clientWidth;
-      const shouldLoop = totalWidth > viewport;
-      span = shouldLoop ? totalWidth : 0;
-      loopStart = span - viewport / 2;
-      setCanLoop(shouldLoop);
+    const enterManual = () => {
+      if (!span || !canLoop || manual) return;
+      manual = true;
+      stopAnim();
+      strip.scrollLeft = span + offset;
+    };
 
-      if (shouldLoop && canLoop && (strip.scrollLeft < loopStart || strip.scrollLeft >= loopStart + span)) {
+    const exitManual = () => {
+      if (!manual || touching) return;
+      manual = false;
+      if (span && canLoop) {
+        offset = normalize(strip.scrollLeft - span);
         strip.scrollLeft = span;
       }
       sync();
     };
 
-    const recenter = () => {
-      if (!span || touching) return;
-      const x = strip.scrollLeft;
-      if (x < loopStart - 1 || x > loopStart + span + 1) {
-        strip.scrollLeft = wrap(x);
-      }
-    };
-
-    const resumeAfterScroll = () => {
+    const scheduleResume = () => {
       window.clearTimeout(resumeTimer);
       resumeTimer = window.setTimeout(() => {
         resumeTimer = undefined;
-        recenter();
-        sync();
+        exitManual();
       }, 1100);
+    };
+
+    const measure = () => {
+      const firstCard = track.firstElementChild as HTMLElement | null;
+      const cardWidth = firstCard?.getBoundingClientRect().width || 200;
+      const secondCopyCard = track.children[sketches.length] as HTMLElement | undefined;
+      const measuredSpan =
+        canLoop && secondCopyCard && firstCard
+          ? secondCopyCard.getBoundingClientRect().left - firstCard.getBoundingClientRect().left
+          : sketches.length * cardWidth;
+      const viewport = strip.clientWidth;
+      const shouldLoop = measuredSpan > viewport + 1;
+
+      if (shouldLoop !== canLoop) {
+        stopAnim();
+        setCanLoop(shouldLoop);
+        return;
+      }
+
+      if (!shouldLoop) {
+        span = 0;
+        offset = 0;
+        stopAnim();
+        return;
+      }
+
+      if (Math.abs(measuredSpan - span) > 0.5) {
+        offset = readAnimOffset();
+        stopAnim();
+        span = measuredSpan;
+        offset = normalize(offset);
+        if (!manual) strip.scrollLeft = span;
+      }
+      sync();
     };
 
     const onPointerEnter = (e: PointerEvent) => {
@@ -239,21 +308,36 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     };
 
     const onTouchStart = () => {
-      if (!span) return;
+      if (!span || !canLoop) return;
       touching = true;
       window.clearTimeout(resumeTimer);
       resumeTimer = undefined;
-      sync();
+      enterManual();
     };
 
     const onTouchEnd = (e: TouchEvent) => {
       if (!touching || Array.from(e.touches).some((t) => strip.contains(t.target as Node))) return;
       touching = false;
-      resumeAfterScroll();
+      scheduleResume();
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!span || !canLoop) return;
+      if (Math.abs(e.deltaX) > 0 || (e.shiftKey && Math.abs(e.deltaY) > 0)) {
+        enterManual();
+        scheduleResume();
+      }
     };
 
     const onScroll = () => {
-      if (resumeTimer) resumeAfterScroll();
+      if (!manual || touching) return;
+      if (span) {
+        const minX = span * 0.25;
+        const maxX = span * 1.75;
+        if (strip.scrollLeft < minX) strip.scrollLeft += span;
+        else if (strip.scrollLeft > maxX) strip.scrollLeft -= span;
+      }
+      scheduleResume();
     };
 
     const onReducedChange = () => {
@@ -266,6 +350,10 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     const onTogglePlay = () => {
       window.clearTimeout(resumeTimer);
       resumeTimer = undefined;
+      if (manual && !touching) {
+        exitManual();
+        return;
+      }
       sync();
     };
 
@@ -277,7 +365,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
         near = entry.isIntersecting;
         sync();
       },
-      { rootMargin: '600px 0px' }
+      { rootMargin: '200px 0px' }
     );
     io.observe(root);
 
@@ -288,6 +376,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     strip.addEventListener('touchstart', onTouchStart, { passive: true });
     strip.addEventListener('touchend', onTouchEnd, { passive: true });
     strip.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    strip.addEventListener('wheel', onWheel, { passive: true });
     strip.addEventListener('scroll', onScroll, { passive: true });
     root.addEventListener('guestbook-sync', onTogglePlay);
     document.addEventListener('visibilitychange', sync);
@@ -296,7 +385,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
     measure();
 
     return () => {
-      cancelAnimationFrame(frame);
+      stopAnim();
       window.clearTimeout(resumeTimer);
       ro.disconnect();
       io.disconnect();
@@ -307,6 +396,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
       strip.removeEventListener('touchstart', onTouchStart);
       strip.removeEventListener('touchend', onTouchEnd);
       strip.removeEventListener('touchcancel', onTouchEnd);
+      strip.removeEventListener('wheel', onWheel);
       strip.removeEventListener('scroll', onScroll);
       root.removeEventListener('guestbook-sync', onTogglePlay);
       document.removeEventListener('visibilitychange', sync);
@@ -455,7 +545,7 @@ export default function GuestbookStrip({ mode = 'strip', locale = 'en' }: Props)
             </div>
             <div className="t-skel-content">
               <div ref={stripRef} className="guest-strip">
-                <div ref={trackRef} className="sketches">
+                <div ref={trackRef} className={canLoop ? 'sketches is-looping' : 'sketches'}>
                   {stripCopies.map(({ entry, copy, key }) => (
                     <figure key={key} aria-hidden={copy ? 'true' : undefined}>
                       <button
