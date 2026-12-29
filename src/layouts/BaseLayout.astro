@@ -538,8 +538,13 @@ const searchEntries = [
       }
 
       if (nav) {
+        let wasPast = false;
         const onScroll = () => {
-          nav.classList.toggle('past-hero', window.scrollY > 120);
+          const past = window.scrollY > 120;
+          if (past !== wasPast) {
+            wasPast = past;
+            nav.classList.toggle('past-hero', past);
+          }
         };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });

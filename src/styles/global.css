@@ -15,13 +15,6 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Pixelify Sans";
-  src: url("/fonts/pixelify-sans-variable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-}
-@font-face {
   font-family: "Caveat";
   src: url("/fonts/caveat.woff2") format("woff2");
   font-style: normal;
@@ -46,7 +39,6 @@
   --glass-rgb: 255, 255, 255;
   --sans: "DM Sans", Arial, sans-serif;
   --mono: "Geist Mono", monospace;
-  --pixel: "Pixelify Sans", var(--sans);
   --hand: "Caveat", cursive;
   --type-foreground: oklch(0.145 0 0);
   --type-body: oklch(0.269 0 0);
@@ -331,8 +323,12 @@ body::after {
 
 @media (max-width: 899px) {
   body::after {
-    --edge-blur: 4px;
-    height: 36px;
+    height: 32px;
+    background: linear-gradient(to bottom, transparent, rgba(var(--glass-rgb), 0.72));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    mask-image: none;
+    -webkit-mask-image: none;
   }
 }
 
@@ -409,8 +405,13 @@ body::after {
   transition: transform 360ms var(--spring-pop);
 }
 
-.brand:is(:hover, :focus-visible) .brand-mark {
+.brand:focus-visible .brand-mark {
   transform: rotate(45deg) scale(1.06);
+}
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .brand-mark {
+    transform: rotate(45deg) scale(1.06);
+  }
 }
 
 .nav-end {
@@ -493,7 +494,7 @@ body::after {
   transition: background-color 180ms ease;
 }
 
-.icon-button:is(:hover, :focus-visible) {
+.icon-button:focus-visible {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
@@ -501,8 +502,17 @@ body::after {
   transition: transform 240ms var(--spring-pop);
 }
 
-.theme-toggle:is(:hover, :focus-visible) svg {
+.theme-toggle:focus-visible svg {
   transform: rotate(-14deg) scale(1.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .theme-toggle:hover svg {
+    transform: rotate(-14deg) scale(1.06);
+  }
 }
 
 .theme-pill {
@@ -1044,7 +1054,7 @@ body::after {
   transition: transform 220ms var(--spring-pop);
 }
 
-.hire-button:is(:hover, :focus-visible) svg {
+.hire-button:focus-visible svg {
   transform: translate3d(2px, -2px, 0);
 }
 
@@ -1072,6 +1082,10 @@ body::after {
   animation: border-spin 8s linear infinite;
 }
 
+.hire-button.is-offscreen::before {
+  animation-play-state: paused;
+}
+
 .hire-button::after {
   inset: 1px;
   background: var(--paper);
@@ -1085,14 +1099,24 @@ body::after {
   }
 }
 
-.hire-button:hover::after,
 .hire-button[aria-expanded="true"]::after {
   background: var(--ink);
 }
 
-.hire-button:hover,
 .hire-button[aria-expanded="true"] {
   color: var(--paper);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hire-button:hover svg {
+    transform: translate3d(2px, -2px, 0);
+  }
+  .hire-button:hover::after {
+    background: var(--ink);
+  }
+  .hire-button:hover {
+    color: var(--paper);
+  }
 }
 
 #contact .connect-grid {
@@ -1118,8 +1142,13 @@ body::after {
   transition: background-color 180ms var(--spring-snappy);
 }
 
-#contact .connect-link:is(:hover, :focus-visible) {
+#contact .connect-link:focus-visible {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  #contact .connect-link:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
 }
 
 #contact .resume-link {
@@ -1331,8 +1360,20 @@ body::after {
   transition: transform 420ms var(--spring-sheet);
 }
 
-.work-media a:hover :is(img, video) {
-  transform: scale3d(1.03, 1.03, 1);
+@media (hover: hover) and (pointer: fine) {
+  .work-media a:hover :is(img, video) {
+    transform: scale3d(1.03, 1.03, 1);
+  }
+}
+
+/* Defer layout & paint for off-screen editorial sections */
+#projects,
+#experience,
+#education,
+#writing,
+#guestbook {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 .project-note {
@@ -1365,10 +1406,6 @@ body::after {
   transition: transform 240ms var(--spring-pop);
 }
 
-.project-note h3 a:hover svg {
-  transform: translate3d(2.5px, -2.5px, 0);
-}
-
 .read-story {
   display: inline-block;
   font-size: 13px;
@@ -1379,18 +1416,22 @@ body::after {
   transition: color 160ms ease;
 }
 
-.read-story:hover {
-  color: var(--ink);
-}
-
 .read-story span {
   display: inline-block;
   margin-left: 3px;
   transition: transform 240ms var(--spring-pop);
 }
 
-.read-story:hover span {
-  transform: translate3d(3px, 0, 0);
+@media (hover: hover) and (pointer: fine) {
+  .project-note h3 a:hover svg {
+    transform: translate3d(2.5px, -2.5px, 0);
+  }
+  .read-story:hover {
+    color: var(--ink);
+  }
+  .read-story:hover span {
+    transform: translate3d(3px, 0, 0);
+  }
 }
 
 .project-note p {
@@ -2097,7 +2138,7 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
     transform 220ms var(--spring-sheet);
 }
 
-.blog-row:is(:hover, :focus-visible) {
+.blog-row:focus-visible {
   transform: translate3d(3px, 0, 0);
 }
 
@@ -2120,10 +2161,6 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
     border-color 180ms var(--spring-sheet);
 }
 
-.filter-pill:hover {
-  background: var(--gutter);
-}
-
 .filter-pill[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);
@@ -2144,9 +2181,17 @@ dialog.sketch-viewer .confirm-sketch .remove-sketch:hover {
     filter 180ms ease;
 }
 
-.guest-strip figure button:hover,
-#guestbook .sketches figure button:hover {
-  transform: translate3d(0, -3px, 0);
+@media (hover: hover) and (pointer: fine) {
+  .blog-row:hover {
+    transform: translate3d(3px, 0, 0);
+  }
+  .filter-pill:hover {
+    background: var(--gutter);
+  }
+  .guest-strip figure button:hover,
+  #guestbook .sketches figure button:hover {
+    transform: translate3d(0, -3px, 0);
+  }
 }
 
 /* Generic tactile links/buttons inside editorial sections */

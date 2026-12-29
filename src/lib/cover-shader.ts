@@ -155,10 +155,13 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
 
   let paint: ReturnType<typeof createFoldPainter> | null = null;
   let visible = false;
+  let scrolling = false;
+  let scrollTimer: number | undefined;
   let frame: number | null = null;
   let previous: number | null = null;
   let elapsed = 0;
   let releaseTimer: number | undefined;
+  let initFrame: number | null = null;
 
   const aim: [number, number, number] = [0.5, 0.5, 0];
   const touch: [number, number, number] = [0.5, 0.5, 0];
@@ -214,14 +217,14 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
 
   function tick(now: number) {
     frame = null;
-    if (!visible || document.hidden) {
+    if (!visible || document.hidden || (phone.matches && scrolling)) {
       previous = null;
       return;
     }
-    // Keep idle fold drift light (~24-30fps) so main thread stays clear for 60/120fps UI motion;
-    // ramp up to 60fps only while the pointer is actively bending the surface.
+    // Keep idle fold drift light (~15fps on mobile, ~28fps on desktop) so main thread
+    // stays free for 60/120fps scrolling and UI motion; ramp to 60fps on desktop pointer drag.
     const interacting = aim[2] > 0 || touch[2] > 0.02;
-    const minFrameMs = phone.matches ? 42 : interacting ? 16 : 36;
+    const minFrameMs = phone.matches ? 66 : interacting ? 16 : 36;
     if (previous !== null) {
       const gap = now - previous;
       if (gap < minFrameMs) {
@@ -245,7 +248,7 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
   }
 
   function sync() {
-    if (visible && !document.hidden) {
+    if (visible && !document.hidden && !(phone.matches && scrolling)) {
       if (reduced.matches) {
         renderOnce();
       } else if (frame === null) {
@@ -257,6 +260,19 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
       frame = null;
       previous = null;
     }
+  }
+
+  function onScroll() {
+    if (!phone.matches || !visible) return;
+    if (!scrolling) {
+      scrolling = true;
+      sync();
+    }
+    window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      scrolling = false;
+      sync();
+    }, 140);
   }
 
   function onInkPreview(e: Event) {
@@ -294,17 +310,28 @@ export function mountCoverShader(canvas: HTMLCanvasElement) {
   });
 
   document.addEventListener('visibilitychange', sync);
+  window.addEventListener('scroll', onScroll, { passive: true });
   reduced.addEventListener('change', sync);
 
-  resize();
+  if (phone.matches) {
+    initFrame = requestAnimationFrame(() => {
+      initFrame = null;
+      resize();
+    });
+  } else {
+    resize();
+  }
 
   return () => {
     if (frame !== null) cancelAnimationFrame(frame);
+    if (initFrame !== null) cancelAnimationFrame(initFrame);
     window.clearTimeout(releaseTimer);
+    window.clearTimeout(scrollTimer);
     ro.disconnect();
     io.disconnect();
     mo.disconnect();
     document.removeEventListener('visibilitychange', sync);
+    window.removeEventListener('scroll', onScroll);
     reduced.removeEventListener('change', sync);
     surface.removeEventListener('pointermove', point);
     surface.removeEventListener('pointerdown', point);

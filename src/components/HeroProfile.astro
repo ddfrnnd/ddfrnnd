@@ -15,8 +15,6 @@ const t = uiText[locale].hero;
   <img
     class="avatar"
     src={siteConfig.avatar}
-    srcset={`${siteConfig.avatar} 256w, ${siteConfig.avatarHighRes} 800w`}
-    sizes="(max-width: 639px) 76px, (max-width: 899px) 80px, 100px"
     width="100"
     height="100"
     alt={siteConfig.name}
@@ -169,6 +167,7 @@ const t = uiText[locale].hero;
     const birthTime = new Date(ageEl.dataset.birth).getTime();
     const msPerYear = 365.2425 * 24 * 60 * 60 * 1000;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const mobile = matchMedia('(max-width: 899px), (pointer: coarse)');
     let timer: number | undefined;
     let visible = true;
 
@@ -182,7 +181,8 @@ const t = uiText[locale].hero;
       window.clearInterval(timer);
       if (!visible || document.hidden) return;
       update();
-      timer = window.setInterval(update, reduced.matches ? 1000 : 50);
+      const interval = reduced.matches ? 1000 : mobile.matches ? 100 : 50;
+      timer = window.setInterval(update, interval);
     };
 
     new IntersectionObserver(([entry]) => {
@@ -192,11 +192,17 @@ const t = uiText[locale].hero;
 
     document.addEventListener('visibilitychange', start);
     reduced.addEventListener('change', start);
+    mobile.addEventListener('change', start);
     start();
   }
 
   const hirePopover = document.querySelector<HTMLElement>('[data-hire-popover]');
   const hireTrigger = document.querySelector<HTMLButtonElement>('[data-hire-trigger]');
+  if (hireTrigger && typeof IntersectionObserver !== 'undefined') {
+    new IntersectionObserver(([entry]) => {
+      hireTrigger.classList.toggle('is-offscreen', !entry.isIntersecting);
+    }).observe(hireTrigger);
+  }
   const hireCloseBtn = hirePopover?.querySelector<HTMLButtonElement>('[data-hire-close]');
   const copyWrap = hirePopover?.querySelector<HTMLElement>('[data-copy-wrap]');
   const copyBtn = copyWrap?.querySelector<HTMLButtonElement>('.t-copy-btn');
