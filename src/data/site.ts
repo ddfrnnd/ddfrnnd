@@ -100,7 +100,8 @@ export const siteConfig = {
       role: 'Informatics Engineering',
       period: '2023 – Present',
       logo: '/images/logos/logo-harkat.webp',
-      accent: '#7a1f2b',
+      logoFit: 'cover',
+      accent: '#5d1624',
     },
     {
       id: 'sma-n-02-brebes',

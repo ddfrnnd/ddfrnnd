@@ -1034,7 +1034,8 @@ body::after {
 .hire-actions a {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 3px;
   font: 550 14px / 20px var(--sans);
   border-radius: 99px;
   white-space: nowrap;
@@ -1044,7 +1045,7 @@ body::after {
   position: relative;
   isolation: isolate;
   border: 0;
-  padding: 9px 17px;
+  padding: 9px 13px 9px 17px;
   color: var(--ink);
   background: var(--paper);
   overflow: hidden;
@@ -1242,7 +1243,7 @@ body::after {
 }
 
 .hire-actions a {
-  padding: 7px 13px;
+  padding: 7px 10px 7px 13px;
   font-size: 13px;
   color: var(--ink);
   background: var(--paper);
